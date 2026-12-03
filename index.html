@@ -1,0 +1,2152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Piedmont Pulse — festival guide</title>
+<meta name="theme-color" content="#073A37" />
+<meta name="description" content="Find the nearest restroom, water, food, stage, gate, first aid or charging point at the festival — with walking times, step-free routes and set-time alerts." />
+<style>
+/* No webfonts on purpose. The systems sheet warns that cell service near the
+   Main Stage is weak during headliners, so the page must never wait on a
+   network request to render text. */
+:root{
+  --field:#EEF2EE; --ink:#13283C; --ink2:#5E7268; --dim:#8B9C92;
+  --card:#FFFFFF; --rule:#E2E9E4;
+  --teal:#0F7A5E; --teal-deep:#073A37; --teal-wash:#E6F3EC;
+  --amber:#B4680B; --amber-wash:#FDF2E0; --amber-rule:#F2DFC0;
+  --blue:#2F9BFF; --danger:#B3261E;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--field);color:var(--ink);font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
+button,select,input{font:inherit}
+button{cursor:pointer;border:none;background:none;color:inherit}
+h1,h2,h3,p,ol,ul{margin:0}
+.app{max-width:460px;margin:0 auto;padding-bottom:116px}
+.ux-nav{position:fixed;z-index:35;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:min(calc(100% - 24px),436px);display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
+  padding:6px;background:rgba(255,255,255,.96);border:1px solid var(--rule);border-radius:22px;
+  box-shadow:0 10px 32px rgba(9,38,29,.18);backdrop-filter:blur(12px)}
+.ux-nav button{min-height:54px;border-radius:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;color:var(--ink2);font-size:11px;font-weight:750;
+  transition:background-color .3s ease,color .3s ease,transform .3s cubic-bezier(.2,1.5,.4,1)}
+.ux-nav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round}
+.ux-nav button[aria-current="page"]{background:var(--teal-wash);color:var(--teal-deep);transform:translateY(-2px)}
+.ux-nav button:active{transform:scale(.9)}
+.ux-nav button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+#uxMap,#uxPlaces,#fullLineupSection{scroll-margin-top:72px}
+@media(prefers-reduced-motion:reduce){.ux-nav button{transition:none}}
+
+/* ── top bar ── */
+.bar{position:sticky;top:0;z-index:40;background:var(--field);
+  padding:14px 16px 10px;display:flex;align-items:center;gap:11px}
+.mark{width:38px;height:38px;border-radius:12px;background:var(--teal-deep);color:#fff;
+  display:grid;place-items:center;font-size:19px;flex:none}
+.wordmark{font-size:17.5px;font-weight:800;letter-spacing:-.45px;line-height:1.1}
+.wordmark em{font-style:normal;color:var(--teal)}
+.sub{font-size:11px;color:var(--ink2);margin-top:1px}
+.livepill{margin-left:auto;background:var(--teal-wash);color:var(--teal);font-weight:700;
+  font-size:10.5px;border-radius:99px;padding:6px 11px;display:flex;align-items:center;
+  gap:5px;flex:none;white-space:nowrap}
+.livepill b{width:6px;height:6px;border-radius:50%;background:var(--teal);display:block}
+.livepill.out{background:#FDEDEC;color:var(--danger)}
+.livepill.out b{background:var(--danger)}
+.offlinebar{margin:10px 16px 0;padding:10px 12px;border:1px solid var(--rule);border-radius:13px;
+  background:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.offlinebar button{flex:none;border-radius:10px;background:var(--teal-wash);color:var(--teal-deep);
+  padding:9px 11px;font-size:12px;font-weight:800}
+.offlinebar button:disabled{opacity:.65;cursor:default}
+.offlinebar button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.offlinebar p{flex:1 1 100%;font-size:11px;line-height:1.35;color:var(--ink2)}
+.when.stale .big{color:var(--dim);font-weight:700}
+.when.stale .small{color:var(--amber)}
+.ifun{color:var(--amber);font-weight:650}
+
+/* ── combined search and categories ── */
+.searchwrap{margin:2px 16px 0;position:relative;z-index:45}
+.searchfield{position:relative;display:flex;align-items:center;background:#fff;
+  border:1px solid var(--rule);border-radius:13px}
+.searchfield:focus-within{outline:2px solid var(--teal);outline-offset:-1px}
+#search{width:100%;min-width:0;border:0;background:transparent;border-radius:13px;
+  padding:13px 8px 13px 38px;font-size:14px;color:var(--ink)}
+#search::placeholder{color:var(--dim)}
+#search:focus{outline:none}
+.searchwrap svg.ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  width:15px;height:15px;stroke:var(--dim);fill:none;stroke-width:2.2;pointer-events:none}
+#searchCategories{flex:none;width:44px;min-height:44px;border-left:1px solid var(--rule);
+  color:var(--teal);font-size:17px;border-radius:0 13px 13px 0}
+#searchCategories:focus-visible{outline:2px solid var(--teal)}
+.searchchoices{position:absolute;top:calc(100% + 7px);left:0;right:0;background:#fff;
+  border:1px solid var(--rule);border-radius:15px;padding:12px;
+  box-shadow:0 10px 28px rgba(10,30,20,.16);max-height:300px;overflow:auto}
+.searchchoices[hidden]{display:none}
+.searchhint{font-size:11px;color:var(--ink2);margin-bottom:9px}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ── map ── */
+.hero{padding:12px 16px 0}
+.mapcard{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--rule);
+  box-shadow:0 6px 20px rgba(10,30,20,.10);background:#fff}
+.mapwrap{position:relative;touch-action:none;cursor:grab}
+.mapwrap:active{cursor:grabbing}
+#festivalMap{display:block;width:100%;height:auto;user-select:none;line-height:1.35}
+#festivalMap .stop{cursor:pointer}
+/* The plan is 1500 units across and renders at roughly 400 CSS px on a phone,
+   so on-map type has to be ~3.5x what it would be in the page to stay legible. */
+#festivalMap .stop text{font:800 20px var(--sans);fill:#fff;text-anchor:middle;
+  dominant-baseline:central;pointer-events:none}
+#festivalMap .stop text.two{font-size:17px}
+#festivalMap .stop.foodcourt-pin text{font-size:16px}
+#festivalMap .plat{font:800 29px var(--sans);fill:#D3E4F6;text-anchor:middle;
+  dominant-baseline:central;letter-spacing:2.2px;pointer-events:none}
+#festivalMap .plat.mainplat{font-size:23px;letter-spacing:1.5px}
+#festivalMap .plat.smallplat{font-size:25px;letter-spacing:1.7px}
+#festivalMap .feat{font:800 31px var(--sans);fill:#436634;text-anchor:middle;
+  dominant-baseline:central;letter-spacing:2.6px;pointer-events:none}
+#festivalMap .feat.water{fill:#28617D}
+#festivalMap .scale{font:700 27px var(--mono);fill:#13283C;text-anchor:middle;
+  dominant-baseline:central;pointer-events:none}
+#festivalMap .gatetag{font:800 29px var(--sans);fill:#fff;text-anchor:middle;
+  dominant-baseline:central;letter-spacing:1px;pointer-events:none}
+#festivalMap .trailName{font:800 28px var(--sans);fill:#174A37;stroke:#FFFDF4;
+  stroke-width:9;paint-order:stroke fill;text-anchor:middle;letter-spacing:1px;pointer-events:none}
+#festivalMap .route{fill:none;stroke:var(--blue);stroke-width:17;stroke-linecap:round;
+  stroke-linejoin:round;stroke-dasharray:4 30}
+body.sf-on #festivalMap .route{stroke:#00796B}
+#guestMarker .pulse{animation:ping 2.4s ease-out infinite;transform-origin:center}
+@keyframes ping{0%{r:24;opacity:.55}70%{r:58;opacity:0}100%{opacity:0}}
+
+.mapctl{position:absolute;right:3px;bottom:5px;display:flex;flex-direction:column;gap:4px;z-index:3}
+.mapctl button{width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.96);
+  color:var(--ink);font-size:14px;font-weight:700;line-height:1;
+  box-shadow:0 2px 7px rgba(0,0,0,.22);display:grid;place-items:center}
+.mapctl button:active{background:#E9F1EC}
+.mapctl button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.mapctl button:disabled{opacity:.45;cursor:default}
+.zoompill{position:absolute;right:9px;top:9px;z-index:3;background:rgba(9,22,17,.7);color:#fff;
+  font-family:var(--mono);font-size:9.5px;font-weight:700;line-height:1.35;
+  border-radius:99px;padding:4px 9px;letter-spacing:.04em}
+/* min-height pins the strip so it can't jump a line as the distance counts down */
+.routestrip{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;
+  border-top:1px solid var(--rule);font-size:11.5px;color:var(--ink2);line-height:1.4;
+  min-height:50px}
+.routestrip > span:nth-of-type(2){flex:1;min-width:0}
+.routestrip b{color:var(--ink);font-weight:700}
+.dots{letter-spacing:2.5px;color:var(--blue);font-weight:800;flex:none;font-size:13px}
+body.sf-on .dots{color:#00796B}
+.routestrip button{flex:none;color:var(--teal);font-weight:700;font-size:11.5px}
+.routestrip #walkBtn{margin-left:auto;background:var(--teal);color:#fff;border-radius:99px;
+  padding:7px 12px;font-size:11px}
+.routestrip #walkBtn.on{background:var(--amber)}
+.routestrip #walkBtn[hidden]+#clearRoute{margin-left:auto}
+.toast{position:absolute;left:50%;bottom:42px;transform:translateX(-50%);z-index:5;
+  background:rgba(9,22,17,.93);color:#fff;font-size:11.5px;line-height:1.45;font-weight:600;
+  border-radius:12px;padding:9px 13px;max-width:82%;text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .22s}
+.toast.on{opacity:1}
+.sf{color:#00796B;font-weight:700}
+
+/* ── step-free toggle ── */
+.toggles{display:flex;align-items:center;gap:8px;padding:10px 16px 0}
+.sw{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--rule);
+  border-radius:99px;padding:8px 13px;font-size:12px;font-weight:650;color:var(--ink2);
+  cursor:pointer;flex:1;min-width:0}
+.sw input{appearance:none;width:34px;height:19px;border-radius:99px;background:#D6DFD9;
+  position:relative;flex:none;transition:background .16s;margin:0;cursor:pointer}
+.sw input::after{content:'';position:absolute;top:2.5px;left:2.5px;width:14px;height:14px;
+  border-radius:50%;background:#fff;transition:transform .16s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw input:checked{background:#00796B}
+.sw input:checked::after{transform:translateX(15px)}
+.sw input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.sw span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── choices inside the search control ── */
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;flex:none;
+  background:#fff;border:1px solid var(--rule);border-radius:99px;padding:10px 12px;
+  min-height:44px;font-size:12.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.chip:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+/* ── sections ── */
+.sec{padding:16px 16px 0}
+.sechead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:5px;gap:10px}
+.sechead h2{font-size:14.5px;font-weight:750;letter-spacing:-.25px}
+.sechead span{font-size:11.5px;color:var(--dim);font-weight:600;flex:none}
+.why{display:block;font-size:11px;line-height:1.5;color:var(--dim);margin-bottom:10px}
+.why b{color:var(--ink2);font-weight:700}
+
+.gatewait{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.03em;
+  border-radius:99px;padding:2px 7px;margin-right:5px;vertical-align:1px;white-space:nowrap;
+  background:var(--teal-wash);color:var(--teal)}
+.golink{color:var(--teal);font-weight:750;font-size:12px;white-space:nowrap}
+.key{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:9px;font-size:11px;
+  color:var(--dim)}
+.key i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:-1px}
+
+#schedule,#destinations{display:flow-root}
+.moreresults{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;
+  margin-top:4px;background:var(--teal-wash);color:var(--teal);border-radius:99px;
+  padding:10px 16px;font-size:12px;font-weight:700}
+.moreresults[hidden]{display:none}
+.moreresults::after{content:'⌄';font-size:15px;transition:transform .32s cubic-bezier(.22,1,.36,1)}
+.moreresults[aria-expanded="true"]::after{transform:rotate(180deg)}
+.moreresults:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+
+.card{background:var(--card);border:1px solid var(--rule);border-radius:15px;
+  padding:12px 13px;margin-bottom:9px;display:flex;align-items:center;gap:11px;
+  box-shadow:0 2px 8px rgba(10,30,20,.05);
+  transition:border-color .32s ease,box-shadow .32s ease,background-color .32s ease}
+.card.lead{border-left:4px solid var(--teal)}
+.card.time{border-left:4px solid var(--amber)}
+#destinations .card.sel{border-color:var(--teal);background:#F0FAF5;
+  box-shadow:inset 4px 0 var(--teal),0 5px 18px rgba(0,121,107,.16)}
+#destinations .card[data-select-route]{cursor:pointer}
+.card.off{opacity:.62;border-style:dashed}
+.card .dot{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;
+  color:#fff;font-size:13px;font-weight:700}
+.cbody{min-width:0;flex:1}
+.tag{font-family:var(--mono);font-size:8.5px;letter-spacing:.13em;text-transform:uppercase;
+  font-weight:700;color:var(--dim);display:block;margin-bottom:3px}
+.tag.hot{color:var(--teal)}
+.ctitle{font-size:14px;font-weight:700;letter-spacing:-.2px;line-height:1.3}
+.cmeta{font-size:11.5px;color:var(--ink2);margin-top:2px;line-height:1.4}
+.go{flex:none;border-radius:99px;padding:8px 14px;font-size:12px;font-weight:700;
+  background:var(--teal);color:#fff;
+  transition:background-color .32s ease,color .32s ease,box-shadow .32s ease,transform .32s cubic-bezier(.22,1,.36,1)}
+.go.ghost{background:#fff;color:var(--teal);box-shadow:inset 0 0 0 1.5px var(--teal)}
+#destinations .card.sel .go{transform:scale(1.04)}
+@media(prefers-reduced-motion:reduce){.card,.go{transition-duration:0s!important}}
+.when{flex:none;text-align:right}
+.when .big{font-size:13px;font-weight:800;color:var(--amber);letter-spacing:-.2px;white-space:nowrap}
+.when .small{font-size:10px;color:var(--dim);margin-top:1px;font-weight:600;white-space:nowrap}
+.when.calm .big{color:var(--ink2);font-weight:750}
+.save{flex:none;border-radius:99px;padding:7px 11px;font-size:12px;font-weight:700;
+  color:var(--ink2);box-shadow:inset 0 0 0 1px var(--rule);background:#fff}
+.save.on{color:var(--amber);box-shadow:inset 0 0 0 1.5px var(--amber);background:var(--amber-wash)}
+
+.alert{display:flex;align-items:flex-start;gap:10px;background:var(--amber-wash);
+  border:1px solid var(--amber-rule);border-radius:14px;padding:12px 13px;margin-bottom:9px}
+.alert .ic{font-size:12px;line-height:1.45;flex:none;color:var(--amber)}
+.alert p{font-size:12.5px;line-height:1.45;color:#5B4517}
+.alert b{color:#3F2F0C}
+.empty{font-size:12.5px;color:var(--dim);padding:2px 2px 10px;line-height:1.55}
+.sync{display:block;font-size:11px;line-height:1.5;margin-bottom:9px;font-weight:600}
+.sync.ok{color:var(--dim)}
+.sync.stale{color:var(--amber);background:var(--amber-wash);border:1px solid var(--amber-rule);
+  border-radius:11px;padding:9px 11px}
+.warn{color:var(--amber);font-weight:600;margin-top:8px;line-height:1.5}
+.note{color:var(--dim);font-size:11px;line-height:1.55;margin-top:9px}
+
+/* ── festival notifications ── */
+.updates{margin:2px 16px 12px;background:transparent;border:0;border-radius:0;overflow:visible}
+.updates summary{padding:6px 0 10px;font-size:14px;gap:9px}
+.notificationbell{width:30px;height:30px;display:grid;place-items:center;flex:none;
+  border-radius:50%;background:#F8E9DF;color:#9B684C}
+.notificationbell svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.updatecount{margin-left:auto;color:var(--teal);font-size:10.5px;font-weight:650;white-space:nowrap}
+.updates[data-expanded] summary::after{content:'⌄';margin-left:0;transform:rotate(0deg);transition:transform .32s cubic-bezier(.22,1,.36,1)}
+.updates[data-expanded="true"] summary::after{content:'⌄';transform:rotate(180deg)}
+.updates summary:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){.updates summary::after{transition:none}}
+.updatebody{padding:0 0 3px}
+.notificationviews{display:flex;gap:18px;margin:0 0 7px 40px}
+.notificationviews button{padding:6px 0;min-height:36px;font-size:11px;font-weight:650;
+  color:var(--dim);border-bottom:2px solid transparent}
+.notificationviews button.active{color:var(--teal);border-bottom-color:#BAD5C8}
+.notificationviews button:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:3px}
+.updatebody .empty{padding:2px 0 6px}
+.notificationempty{display:grid;grid-template-columns:minmax(0,1fr) 58px;align-items:center;gap:12px;padding:12px 0 14px}
+.notificationempty .emptyvisual::before{background:#E4EBDD;transform:rotate(7deg)}
+.notificationempty .emptyvisual{display:grid}
+@media (min-width:520px){.notificationempty{grid-template-columns:minmax(0,1fr) 64px;gap:14px}}
+.notificationempty h3{font-size:12.5px;line-height:1.5;color:var(--ink);margin-bottom:3px}
+.notificationempty p{font-size:11.5px;line-height:1.6;color:var(--ink2)}
+.notificationempty button{display:block;min-height:36px;padding:0;color:var(--teal);font-size:11px;font-weight:650}
+
+/* Compact notification illustrations; dropdown motion uses the Web Animations API. */
+.notice{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 58px;
+  align-items:center;gap:12px;border:0;border-radius:0;background:transparent;
+  padding:10px 0 14px;margin-bottom:10px}
+.notice:nth-child(even){grid-template-columns:58px minmax(0,1fr)}
+.noticecopy{min-width:0;grid-column:1;grid-row:1}
+.notice:nth-child(even) .noticecopy{grid-column:2}
+.noticevisual{grid-column:2;grid-row:1;min-width:0;display:grid;place-items:center;
+  aspect-ratio:1;position:relative;user-select:none}
+.notice:nth-child(even) .noticevisual{grid-column:1}
+.noticevisual::before{content:'';position:absolute;inset:3px -1px 3px;
+  background:#E8E1F0;border-radius:43% 57% 61% 39% / 49% 42% 58% 51%;transform:rotate(-8deg)}
+.notice.food .noticevisual::before{background:#DFEBDD;transform:rotate(8deg);
+  border-radius:57% 43% 38% 62% / 47% 58% 42% 53%}
+.noticevisual svg{position:relative;width:52px;height:52px;overflow:visible}
+.notice .tag{font-family:var(--sans);font-size:9.5px;font-weight:600;letter-spacing:0;
+  text-transform:none;color:var(--ink2);line-height:1.5;margin:0}
+.notice h3{font-size:14px;font-weight:750;letter-spacing:-.2px;line-height:1.35;margin:5px 0 6px}
+.notice p{font-size:11.5px;line-height:1.6;color:var(--ink2);overflow-wrap:anywhere}
+.noticeclose{position:absolute;right:-8px;top:-12px;width:36px;height:36px;font-size:17px;color:var(--dim);z-index:1}
+.noticeclose:focus-visible,.noticeroute:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:5px}
+.noticeroute{margin-top:3px;min-height:36px;padding:0;color:var(--teal);font-size:11px;font-weight:700}
+@media (min-width:520px){
+  .notice{grid-template-columns:minmax(0,1fr) 64px;gap:14px}
+  .notice:nth-child(even){grid-template-columns:64px minmax(0,1fr)}
+  .noticevisual svg{width:58px;height:58px}
+}
+@media (max-width:350px){
+  .notice,.notice:nth-child(even){grid-template-columns:minmax(0,1fr);padding-right:24px}
+  .notice:nth-child(even) .noticecopy{grid-column:1}
+  .noticevisual{display:none}
+}
+.noticeclear{color:var(--dim);font-size:10.5px;min-height:36px;padding:0 0 0 40px}
+.card.foodcard{flex-wrap:wrap}
+.foodmenu{flex:0 0 calc(100% - 40px);margin-left:40px;padding-top:2px;min-width:0}
+.foodmenu h3{font-size:11px;line-height:1.5;font-weight:800;color:var(--teal-deep);margin-bottom:4px}
+.foodmenu ul{margin:0;padding-left:15px;font-size:11.5px;line-height:1.6;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.foodmenu li+li{margin-top:3px}
+.foodmenu li::marker{color:var(--teal)}
+.foodmenu p{font-size:11px;line-height:1.5;color:var(--dim)}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ── disclosures ── */
+details{background:#fff;border:1px solid var(--rule);border-radius:15px;margin:9px 16px 0;
+  overflow:hidden}
+summary{list-style:none;padding:13px 14px;font-size:13px;font-weight:700;cursor:pointer;
+  display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'⌄';margin-left:auto;color:var(--dim);font-size:11px;transition:transform .32s cubic-bezier(.22,1,.36,1)}
+details[data-expanded="true"] summary::after{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){summary::after,.moreresults::after{transition:none}}
+.dbody{padding:0 14px 14px;font-size:12.5px;line-height:1.55;color:var(--ink2)}
+.dbody ol{margin:8px 0 0;padding-left:19px}
+.dbody li{margin-bottom:5px}
+.dbody .soft{background:var(--field);border-radius:99px;padding:8px 13px;font-size:12px;
+  font-weight:650;color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule);margin-top:10px}
+.dbody code{font-family:var(--mono);font-size:11px;background:var(--field);padding:1px 5px;
+  border-radius:4px;color:var(--ink)}
+.inforow{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.inforow div{flex:1}
+.inforow b{color:var(--ink)}
+.foot{font-size:10.5px;line-height:1.6;color:var(--dim);padding:16px 16px 0;text-align:center}
+@media (min-width:520px){ .app{max-width:480px} }
+@media (prefers-reduced-motion:reduce){ #guestMarker .pulse{animation:none} }
+
+/* Enhanced guest guide */
+.pulse-controls{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+.pulse-controls button,.pulse-controls select{border:1px solid var(--rule);border-radius:99px;background:white;padding:9px 12px;font-size:12px;font-weight:700;color:var(--ink2)}
+.pulse-controls button.active{background:var(--teal);border-color:var(--teal);color:white}
+.pulse-stat{display:inline-block;padding:3px 8px;border-radius:99px;font-size:10px;font-weight:800;white-space:nowrap}
+.pulse-stat.available{background:#e3f5e9;color:#086644}.pulse-stat.busy{background:#fff0d5;color:#875109}.pulse-stat.closed{background:#ffe4e2;color:#aa302b}
+.pulse-aux{font-size:11px;line-height:1.5;color:var(--ink2);margin-top:4px}
+.pulse-note{font-size:11px;color:var(--dim);line-height:1.55;margin:6px 0 12px}
+.pulse-select{width:100%;border:1px solid var(--rule);border-radius:10px;background:white;padding:10px;margin:5px 0 10px;color:var(--ink)}
+.pulse-admin-row{padding:9px 0;border-bottom:1px solid var(--rule);font-size:12px}
+.pulse-admin-row b{color:var(--ink)}
+.pulse-admin-row button,.pulse-action{background:var(--teal);color:white;border-radius:9px;padding:8px 11px;font-size:11px;font-weight:750}
+.pulse-admin-row input,.pulse-admin-row select{border:1px solid var(--rule);border-radius:8px;background:white;padding:8px;max-width:100%}
+.pulse-saved{position:relative;overflow:visible;border:1px solid var(--rule);padding:7px 9px;border-radius:50%;font-weight:800;color:var(--teal);transition:color .2s,background .2s,border-color .2s,transform .2s}
+.pulse-saved.on{background:#FFF0F5;color:#E0245E;border-color:#F7B3C9}
+.pulse-saved.saving{animation:heart-pop .52s cubic-bezier(.2,1.6,.35,1)}
+.pulse-saved.unsaving{animation:heart-unpop .24s ease-out}
+.pulse-saved.saving::before{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;pointer-events:none;box-shadow:0 -22px #E0245E,16px -16px #FF8A65,22px 0 #F4B400,16px 16px #7CB342,0 22px #26A69A,-16px 16px #42A5F5,-22px 0 #AB47BC,-16px -16px #EC407A;animation:heart-burst .52s ease-out both}
+.pulse-saved.saving::after{content:"";position:absolute;inset:-6px;border:2px solid #E0245E;border-radius:50%;pointer-events:none;animation:heart-ring .46s ease-out both}
+@keyframes heart-pop{0%{transform:scale(.72)}45%{transform:scale(1.38)}72%{transform:scale(.92)}100%{transform:scale(1)}}
+@keyframes heart-unpop{0%{transform:scale(1)}50%{transform:scale(.76)}100%{transform:scale(1)}}
+@keyframes heart-burst{0%{opacity:0;transform:scale(.2)}25%{opacity:1}100%{opacity:0;transform:scale(1.2)}}
+@keyframes heart-ring{0%{opacity:.75;transform:scale(.35)}100%{opacity:0;transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.pulse-saved,.pulse-saved.saving,.pulse-saved.unsaving{animation:none;transition:none}.pulse-saved.saving::before,.pulse-saved.saving::after{animation:none;display:none}}
+.pulse-show-time{font-weight:800;color:var(--teal);font-size:13px}
+.pulse-table{width:100%;border-collapse:collapse;font-size:11px;text-align:left}.pulse-table td,.pulse-table th{padding:8px 3px;border-bottom:1px solid var(--rule)}
+.pulse-table th{color:var(--teal-deep)}
+.pulse-closed{opacity:.65}
+
+/* Cleaner guest-facing layout; retain hidden technical hooks for the existing app. */
+#schedule .pulse-show-location{color:var(--ink2)}
+#schedule .leavehint{margin-top:7px;color:var(--teal-deep);font-size:11px;font-weight:650}
+#schedule .leavehint b{font-weight:850}
+.pulse-controls[hidden]{display:none!important}
+#opsDashboard,#serviceStatusSection{display:none!important}
+#schedule .card{padding:12px 13px;gap:8px;align-items:center}
+#schedule .ctitle{font-size:14px}
+#schedule .show-actions{gap:7px}
+#schedule .pulse-saved{min-width:34px}
+#schedule .tag{letter-spacing:.045em;font-size:10px}
+#schedule .cmeta{margin-top:5px}
+@media(max-width:390px){#schedule .go{padding:8px 10px}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="bar">
+    <div class="mark">✺</div>
+    <div>
+      <div class="wordmark">Piedmont <em>Pulse</em></div>
+      <div class="sub">Piedmont Live · three stages · five gates</div>
+    </div>
+    <span class="livepill" id="zonePill"><b></b><span id="zoneText">On site</span></span>
+  </header>
+
+  <details class="updates" id="notificationCenter" data-expanded="false">
+    <summary><span class="notificationbell" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></span> Notifications <span class="updatecount" id="notificationCount">0 new</span></summary>
+    <div class="updatebody">
+      <nav class="notificationviews" aria-label="Notification messages">
+        <button type="button" id="showNewNotifications" class="active" aria-pressed="true" aria-controls="notificationList">New</button>
+        <button type="button" id="showPastNotifications" aria-pressed="false" aria-controls="notificationList">Past messages</button>
+      </nav>
+      <div id="notificationList"><p class="empty">No updates yet. Show-time and food menu changes will appear here.</p></div>
+      <button type="button" class="noticeclear" id="dismissNotifications" hidden>Dismiss all updates</button>
+    </div>
+  </details>
+  <div class="sr-only" id="notificationAnnouncer" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="searchwrap" id="searchControl">
+    <div class="searchfield">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+      <input id="search" type="search" autocomplete="off" enterkeyhint="search"
+             value="Restrooms" placeholder="Search or choose a category"
+             aria-label="Search or choose a festival category" aria-controls="searchChoices" aria-expanded="false" />
+      <button id="searchCategories" type="button" aria-label="Choose a category"
+              aria-controls="searchChoices" aria-expanded="false">⌄</button>
+    </div>
+    <div class="searchchoices" id="searchChoices" hidden>
+      <p class="searchhint">Type a place or choose a category</p>
+      <nav class="chips" id="tabs" aria-label="Search categories"></nav>
+    </div>
+  </div>
+
+  <div class="hero" id="uxMap">
+    <div class="mapcard">
+      <div class="mapwrap" id="mapwrap">
+        <svg id="festivalMap" viewBox="0 0 1500 1000" role="img"
+             aria-label="Festival site plan with named paths across the north, south, east, west and central areas; stages, gates, restrooms, water, food, first aid and the walking route from your position"></svg>
+        <div class="zoompill" id="zoomPill" style="right:62px">1.0×</div>
+        <div class="mapctl">
+          <button id="zoomIn"  aria-label="Zoom in">+</button>
+          <button id="zoomOut" aria-label="Zoom out">−</button>
+          <button id="recenter" aria-label="Center on starting point">◎</button>
+          <button id="resetStart" aria-label="Reset starting point" title="Reset starting point">↺</button>
+        </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+      <div class="routestrip">
+        <span class="dots">····</span>
+        <span id="routeText">Select a destination to see the route on the map</span>
+        <button id="walkBtn" hidden>▶ Walk it</button>
+        <button id="clearRoute" hidden>Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="offlinebar">
+    <button type="button" id="saveOffline">Save offline map</button>
+    <button type="button" id="downloadMapImage">Download map image</button>
+    <p id="offlineStatus" role="status" aria-live="polite">Save while connected to reopen this guide without Wi-Fi.</p>
+  </div>
+
+  <div class="sr-only"><span id="youText"></span></div>
+
+  <div class="toggles">
+    <label class="sw"><input type="checkbox" id="stepFree"><span>Accessibility Route</span></label>
+  </div>
+
+  <section class="sec" id="uxPlaces">
+    <div class="sechead">
+      <h2 id="listTitle">Nearest restrooms</h2>
+      <span id="destCount">—</span>
+    </div>
+    <div id="destinations"></div>
+    <button type="button" class="moreresults" id="moreDestinations" aria-expanded="false"
+      aria-controls="destinations" hidden>Touch for more</button>
+  </section>
+
+  <section class="sec" id="fullLineupSection">
+    <div class="sechead"><h2>Daily show schedule</h2><span id="savedCount">—</span></div>
+    <div class="pulse-controls" id="lineupDays"><button type="button" data-day="fri">Friday</button><button type="button" data-day="sat" class="active">Saturday</button><button type="button" data-day="sun">Sunday</button></div>
+    <div class="pulse-controls" id="lineupModes"><button type="button" class="active" data-mode="all">All shows</button><button type="button" data-mode="saved">♥ My Shows</button>
+      <select id="stageFilter" aria-label="Filter performances by stage"><option value="all">All stages</option><option>Main Stage</option><option>Grove Stage</option><option>Peach Stage</option></select></div>
+    <div id="syncNote"></div><div id="schedule"></div>
+    <p class="pulse-note">Illustrative showtimes · Tap ♡ to save your favorites.</p>
+    <button type="button" class="moreresults" id="moreShows" aria-expanded="false" aria-controls="schedule" hidden>Touch for more</button>
+  </section>
+  <section class="sec" id="serviceStatusSection"><div class="sechead"><h2>Service status &amp; wait estimates</h2><span>Demo forecast</span></div>
+   <p class="pulse-note">Available / busy / closed restroom status; indicative waits at gates, food, restrooms and info booths. These are not live queue measurements.</p>
+   <div id="serviceSummary"></div>
+  </section>
+  <details id="opsDashboard"><summary>Operations · manage statuses, hours &amp; contacts</summary><div class="dbody">
+    <p class="pulse-note">Demo controls are local to this browser. Real deployment requires authenticated staff, verified operational feeds and guest consent.</p>
+    <h3>Restroom status and queue</h3><div id="restroomOps"></div>
+    <h3 style="margin-top:16px">Food vendor hours and estimated queues</h3><div id="vendorOps"></div>
+    <h3 style="margin-top:16px">Gate &amp; information booth queue estimates</h3><div id="queueOps"></div>
+    <h3 style="margin-top:16px">Publish schedule change</h3>
+    <div class="pulse-admin-row"><select id="opsShow" aria-label="Choose performance" class="pulse-select"></select><input id="opsShowTime" type="time" value="19:30"><button id="opsPublish" type="button">Publish new time</button></div>
+    <h3 style="margin-top:16px">Guest contact list · demo only</h3><p class="pulse-note">Fictional contacts with explicit opt-in status. Actual ticket-holder information is not bundled or displayed.</p>
+    <div id="guestContacts"></div>
+    <button id="opsNotify" class="pulse-action" type="button">Preview notification to opted-in guests</button><p id="opsDelivery" class="pulse-note"></p>
+  </div></details>
+
+  <!-- The Info Booths filter remains available in the top category search. -->
+  <div id="infoList" hidden aria-hidden="true"></div>
+
+  <p class="foot">
+    Built for the Piedmont Live digital innovation brief, from the 200-response guest survey,
+    the 600-question info booth log and the website search data.
+  </p>
+  <nav class="ux-nav" aria-label="Quick navigation">
+    <button type="button" data-ux-target="uxMap" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg><span>Map</span></button>
+    <button type="button" data-ux-target="uxPlaces"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Places</span></button>
+    <button type="button" data-ux-target="fullLineupSection"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h4M7 18h7"/></svg><span>Shows</span></button>
+  </nav>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+/* ═══════════════════════════════════════════════════════════════════════════
+   SITE PLAN — single source of truth.
+   The drawn map AND the routing graph are both generated from this data, so
+   the artwork can never drift out of step with the pathfinding.
+
+   Scale: 1 SVG unit = 0.4 m.  Plan is 1500 x 1000 units = 600 m x 400 m.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const M_PER_UNIT = 0.4;
+const WALK_M_PER_MIN = 66;        // ~1.1 m/s — festival crowd pace, not open pavement
+
+
+const nodes = {
+  /* outer ring */
+  rS:[760,912], rSW:[300,858], rW:[118,640], rNW:[232,232],
+  rN:[690,118], rNE:[1148,160], rE:[1392,432], rSE:[1318,800],
+  /* gates */
+  gate1:[760,972], gate2:[1462,430], gate3:[52,648], gate4:[1140,52], gate5:[196,70],
+  /* spine + inner ring */
+  entry:[760,836], hub:[768,700], court:[788,568], mid:[798,432], nj:[754,240],
+  xw:[452,690], xe:[1108,652], jw:[440,432], je:[1116,424],
+  /* stages */
+  main:[452,796], grove:[372,272], peach:[1212,348],
+  /* restrooms — standard */
+  restS:[666,884], restW:[280,664], restSE:[1010,744],
+  restNW:[520,352], restE:[1290,492], restN:[1040,180],
+  /* restrooms — accessible */
+  restA1:[712,830], restA2:[856,612], restA3:[1178,452],
+  /* water */
+  watS:[520,736], watN:[436,332], watE:[1152,384], watC:[820,628], watSE:[1252,712],
+  /* food */
+  foodMain:[574,760], foodGrove:[300,348],
+  /* first aid */
+  aidGate:[824,806], aidMain:[646,848], aidPeach:[1330,300],
+  /* info booths */
+  infoGate:[812,866], infoCourt:[740,612], infoStage:[520,756],
+  /* charging */
+  chgC:[852,540], chgMain:[392,744], chgPeach:[1264,408],
+  /* misc */
+  merch:[700,652], lost:[820,900], atmC:[756,528], atmE:[1356,492], meetGate:[696,924]
+};
+
+/* [from, to, surface]  —  'main' 6 m paved · 'path' 3.5 m paved · 'trail' grass/gravel.
+   Only 'main' and 'path' are step-free. */
+const edges = [
+  /* outer ring */
+  ['rS','rSW','main'],['rSW','rW','main'],['rW','rNW','main'],['rNW','rN','main'],
+  ['rN','rNE','main'],['rNE','rE','main'],['rE','rSE','main'],['rSE','rS','main'],
+  /* gates */
+  ['gate1','rS','main'],['gate2','rE','main'],['gate3','rW','main'],
+  ['gate4','rNE','main'],['gate5','rNW','main'],
+  /* central spine */
+  ['rS','entry','main'],['entry','hub','main'],['hub','court','main'],
+  ['court','mid','main'],['mid','nj','main'],['nj','rN','main'],
+  /* inner ring */
+  ['hub','xw','path'],['xw','jw','path'],['jw','mid','path'],
+  ['mid','je','path'],['je','xe','path'],['xe','hub','path'],
+  /* radials */
+  ['rSW','xw','path'],['rSE','xe','path'],['rE','je','path'],
+  ['rNW','grove','path'],['rNE','peach','path'],
+  ['rW','restW','path'],['restW','xw','path'],
+  /* stage approaches — wide, for egress */
+  ['main','xw','main'],['main','rSW','main'],['grove','jw','main'],['peach','je','main'],
+  /* amenity spurs */
+  ['restS','rS','path'],['restSE','xe','path'],
+  ['restE','rE','path'],['restN','rNE','path'],
+  ['restA1','entry','path'],['restA2','court','path'],['restA3','je','path'],
+  ['watS','xw','path'],['watN','grove','path'],['watE','je','path'],
+  ['watC','court','path'],['watSE','rSE','path'],
+  ['foodMain','main','path'],
+  ['aidGate','entry','path'],['aidMain','main','path'],['aidPeach','peach','path'],
+  ['infoGate','entry','path'],['infoCourt','court','path'],['infoStage','main','path'],
+  ['chgC','court','path'],['chgMain','main','path'],['chgPeach','peach','path'],
+  ['lost','rS','path'],['atmC','court','path'],
+  ['atmE','rE','path'],['meetGate','rS','path'],
+  /* Reached only across open grass today — the gap step-free routing exposes. */
+  ['restNW','jw','trail'],['foodGrove','grove','trail'],['merch','hub','trail'],
+  /* desire-line trails — real shortcuts, but NOT step-free */
+  ['hub','jw','trail'],['hub','je','trail'],['xe','rE','trail']
+];
+
+/* Each name follows the same polyline used by the routing graph. */
+const TRAIL_NAMES = [
+  {id:'gateWalk',name:'Gate 1 Walk',offset:'46%',links:[['gate1','rS'],['rS','entry'],['entry','hub']]},
+  {id:'oakWalk',name:'Oak Walk',offset:'86%',links:[['hub','court'],['court','mid'],['mid','nj']]},
+  {id:'grovePath',name:'Grove Path',offset:'64%',links:[['hub','xw'],['xw','jw'],['jw','grove']]},
+  {id:'peachPath',name:'Peach Path',offset:'44%',links:[['mid','je'],['je','peach']]},
+  {id:'northLoop',name:'North Loop',offset:'50%',links:[['rNW','rN'],['rN','rNE']]},
+  {id:'westLoop',name:'West Loop',offset:'64%',links:[['rSW','rW'],['rW','rNW']]},
+  {id:'eastLoop',name:'East Loop',offset:'79%',links:[['rNE','rE'],['rE','rSE']]},
+  {id:'southLoop',name:'South Loop',offset:'24%',links:[['rSW','rS'],['rS','rSE']]},
+  {id:'stagePath',name:'Stage Path',offset:'53%',links:[['rSW','xw']]},
+  {id:'eastWalk',name:'East Walk',offset:'45%',links:[['hub','xe'],['xe','je']]},
+  {id:'westWalk',name:'West Walk',offset:'37%',links:[['rW','restW'],['restW','xw']]},
+  {id:'marketCut',name:'Market Cut',offset:'43%',links:[['hub','je']]},
+  {id:'groveCut',name:'Grove Cut',offset:'44%',links:[['jw','hub']]},
+  {id:'eastCut',name:'East Cut',offset:'48%',links:[['xe','rE']]}
+];
+
+/* Every pin type traces to something guests actually asked for.
+   Counts are from info_booth_log.csv (600 questions) and website_searches.csv. */
+const cats = {
+  stage:    {label:'Stages',     color:'#0B2E5E', icon:'♫',  why:'85 booth questions — "Where is the Peach Stage?" was the single most asked (32)'},
+  restroom: {label:'Restrooms',  color:'#8742CE', icon:'WC', why:'2,314 site searches for bathrooms/restrooms — the highest of any amenity'},
+  access:   {label:'Accessible Restrooms',  color:'#00796B', icon:'♿',  why:'70% of accessibility questions went unanswered; accessibility rated 1.94/5'},
+  water:    {label:'Water',      color:'#0288C4', icon:'W',  why:'44 booth questions, 943 searches'},
+  food:     {label:'Food',       color:'#F05C14', icon:'F',  why:'89 booth questions on food court, cash and vegetarian options'},
+  meet:     {label:'Meet-up',    color:'#EF6C00', icon:'★',  why:'27 guests asked "Lost my group, where is the meeting point?" — no meeting point existed'},
+  gate:     {label:'Gates',      color:'#37474F', icon:'G',  why:'25 asked which way to the exit, 17 asked for the West Gate, 364 searched re-entry'},
+  info:     {label:'Info Booths',       color:'#DC9209', icon:'i',  why:'The three booths named in the systems sheet'},
+  aid:      {label:'First Aid',  color:'#C62828', icon:'✚',  why:'10 booth questions'},
+  charge:   {label:'Charging',   color:'#5E35B1', icon:'⚡', why:'11 booth questions'},
+  atm:      {label:'Cash/ATM',   color:'#00695C', icon:'$',  why:'177 searches for ATM, plus 30 asking which vendors take cash'},
+  merch:    {label:'Merch',      color:'#AD1457', icon:'M',  why:'10 booth questions, 361 searches'},
+  lost:     {label:'Lost &amp; Found', color:'#6D4C41', icon:'?', why:'8 booth questions, 275 searches'}
+};
+
+const places = [
+  /* stages */
+  {id:'main', cat:'stage', node:'main',  name:'Main Stage',   near:'South-west lawn, by Gate 3', stage:'Main Stage', note:'Weak signal during headliners'},
+  {id:'grove',cat:'stage', node:'grove', name:'Grove Stage',  near:'North-west, under the oaks',  stage:'Grove Stage'},
+  {id:'peach',cat:'stage', node:'peach', name:'Peach Stage',  near:'North-east, by Gate 4',       stage:'Peach Stage'},
+  /* restrooms — standard */
+  {id:'restS', cat:'restroom', node:'restS',  name:'South Restrooms',      near:'Near Gate 1'},
+  {id:'restW', cat:'restroom', node:'restW',  name:'West Path Restrooms',  near:'Near Gate 3'},
+  {id:'restSE',cat:'restroom', node:'restSE', name:'Southeast Restrooms', near:'Near Food Court'},
+  {id:'restNW',cat:'restroom', node:'restNW', name:'Grove Restrooms',      near:'Near Grove Stage', note:'Across grass'},
+  {id:'restE', cat:'restroom', node:'restE',  name:'Peach Restrooms',      near:'Near Peach Stage'},
+  {id:'restN', cat:'restroom', node:'restN',  name:'North Restrooms',      near:'Near Gate 4'},
+  /* restrooms — accessible */
+  {id:'restA1',cat:'access', node:'restA1', name:'Entry Plaza — Accessible Restroom', near:'Near Gate 1', stepFree:true},
+  {id:'restA2',cat:'access', node:'restA2', name:'Food Court — Accessible Restroom',  near:'Near Food Court', stepFree:true},
+  {id:'restA3',cat:'access', node:'restA3', name:'Peach Stage — Accessible Restroom', near:'Near Peach Stage', stepFree:true},
+  /* water */
+  {id:'watS', cat:'water', node:'watS',  name:'Main Stage Water',  near:'North edge of the Main Stage bowl'},
+  {id:'watN', cat:'water', node:'watN',  name:'Grove Water',       near:'Below Grove Stage'},
+  {id:'watE', cat:'water', node:'watE',  name:'Peach Water',       near:'West of Peach Stage'},
+  {id:'watC', cat:'water', node:'watC',  name:'Food Court Water',  near:'Centre of the site'},
+  {id:'watSE',cat:'water', node:'watSE', name:'Gate 2 Water',      near:'On the Gate 2 path'},
+  /* food */
+  {id:'court',    cat:'food', node:'court',    name:'Peachtree Bowls & Wraps', near:'Central Food Court · centre of the site', note:'Card and cash'},
+  {id:'foodMain', cat:'food', node:'foodMain', name:'Peach Slice Pizza', near:'Main Stage Vendor Row · east of the stage', note:'Card only'},
+  {id:'foodGrove',cat:'food', node:'foodGrove',name:'Green Grove Vegan Kitchen', near:'Grove Food Trucks · west of Grove Stage', note:'Vegetarian and vegan'},
+  /* meeting points */
+  {id:'meetOak', cat:'meet', node:'hub',      name:'The Oak — Central Meeting Point', near:'Central crossroads, visible from the spine'},
+  {id:'meetGate',cat:'meet', node:'meetGate', name:'Gate 1 Flagpole',                 near:'Just inside the Main Gate'},
+  /* gates */
+  {id:'gate1',cat:'gate', node:'gate1', name:'Gate 1 · Main Gate',  near:'South side — ticketing and will-call', icon:'G1'},
+  {id:'gate2',cat:'gate', node:'gate2', name:'Gate 2 · East Gate',  near:'East side — rideshare pickup',        icon:'G2'},
+  {id:'gate3',cat:'gate', node:'gate3', name:'Gate 3 · West Gate',  near:'West side — accessible parking',      icon:'G3'},
+  {id:'gate4',cat:'gate', node:'gate4', name:'Gate 4 · North Gate', near:'North side — near Peach Stage',       icon:'G4'},
+  {id:'gate5',cat:'gate', node:'gate5', name:'Gate 5 · Northwest Gate', near:'North-west — near Grove Stage',  icon:'G5'},
+  /* info booths — exactly the three in the systems sheet */
+  {id:'infoGate', cat:'info', node:'infoGate', name:'Main Gate Booth',  near:'Right of the entry plaza'},
+  {id:'infoCourt',cat:'info', node:'infoCourt',name:'Food Court Booth', near:'West side of the Food Court'},
+  {id:'infoStage',cat:'info', node:'infoStage',name:'Main Stage Booth', near:'By the sound tower'},
+  /* first aid */
+  {id:'aidGate', cat:'aid', node:'aidGate', name:'Main Gate Medical Tent', near:'Right of the entry plaza', stepFree:true},
+  {id:'aidMain', cat:'aid', node:'aidMain', name:'Main Stage First Aid', near:'West of the sound tower'},
+  {id:'aidPeach',cat:'aid', node:'aidPeach',name:'Peach First Aid',      near:'North side of Peach Stage'},
+  /* charging */
+  {id:'chgC',    cat:'charge', node:'chgC',    name:'Food Court Charging', near:'North edge of the Food Court'},
+  {id:'chgMain', cat:'charge', node:'chgMain', name:'Main Stage Charging', near:'West of the Main Stage bowl'},
+  {id:'chgPeach',cat:'charge', node:'chgPeach',name:'Peach Charging',      near:'South-east of Peach Stage'},
+  /* cash */
+  {id:'atmC',cat:'atm', node:'atmC', name:'Food Court ATM', near:'By the vendor row'},
+  {id:'atmE',cat:'atm', node:'atmE', name:'Gate 2 ATM',     near:'Inside the East Gate'},
+  /* merch + lost and found */
+  {id:'merch',cat:'merch',name:'Official Merch Tent', node:'merch', near:'Central plaza, beside The Oak'},
+  {id:'lost', cat:'lost', name:'Lost &amp; Found',    node:'lost',  near:'Main Gate, beside the booth'}
+];
+
+/* Guests type what they say, not what signage says. 1,627 searched "bathrooms"
+   against 687 for "restrooms", so the search box has to speak guest. */
+const synonyms = {
+  restroom:'restroom', restrooms:'restroom',
+  bathroom:'restroom', bathrooms:'restroom', toilet:'restroom', toilets:'restroom',
+  loo:'restroom', wc:'restroom', portaloo:'restroom', washroom:'restroom',
+  'accessible restroom':'access', 'accessible restrooms':'access',
+  'accessible bathroom':'access', 'accessible bathrooms':'access',
+  'accessible toilet':'access', 'accessible toilets':'access',
+  ada:'access', wheelchair:'access', accessible:'access', stepfree:'access',
+  'step-free':'access', disabled:'access', mobility:'access',
+  refill:'water', drink:'water', hydration:'water', fountain:'water',
+  eat:'food', vendor:'food', vendors:'food', vegan:'food', vegetarian:'food', menu:'food', menus:'food',
+  cash:'atm', money:'atm', card:'atm',
+  charger:'charge', charging:'charge', battery:'charge', phone:'charge',
+  medic:'aid', medical:'aid', 'first aid':'aid', nurse:'aid', help:'aid',
+  exit:'gate', entrance:'gate', 're-entry':'gate', reentry:'gate', parking:'gate',
+  rideshare:'gate', uber:'gate',
+  lineup:'stage', band:'stage', set:'stage', 'set times':'stage',
+  meet:'meet', 'meeting point':'meet', lost:'lost', 'lost and found':'lost',
+  merch:'merch', shirt:'merch', tshirt:'merch'
+};
+
+/* `draw` sizes the act: 1 opener, 2 mid-bill, 3 headliner. It is what turns the
+   schedule into a crowd forecast — a headliner pulls a far bigger footprint
+   than an opener on the same stage. Times are seeded at load (see seedSchedule)
+   so the demo is always mid-festival rather than showing a stale evening. */
+/* All example performances, not an official festival booking. */
+const festivalDays=[{id:'fri',label:'Friday'},{id:'sat',label:'Saturday'},{id:'sun',label:'Sunday'}];
+const shows = [
+['fri','11:30','Morning Bloom','Grove Stage','grove',1],['fri','12:30','Northbound','Peach Stage','peach',1],['fri','13:30','Riverside Echo','Main Stage','main',2],['fri','14:45','Bluebird Lane','Grove Stage','grove',1],['fri','16:00','Peachtree Sessions','Peach Stage','peach',2],['fri','17:30','The Lanterns','Main Stage','main',2],['fri','19:00','Golden Hour','Grove Stage','grove',2],['fri','20:30','Red Clay Revival','Main Stage','main',3],
+['sat','11:30','Paper Kites','Grove Stage','grove',1],['sat','12:30','Sunshine Avenue','Peach Stage','peach',1],['sat','13:30','The Wildflowers','Main Stage','main',2],['sat','14:45','City Echoes','Grove Stage','grove',1],['sat','16:15','River Lights','Peach Stage','peach',2],['sat','17:30','Morning Tide','Main Stage','main',2],['sat','18:45','Golden Hour','Grove Stage','grove',2],['sat','19:00','Red Clay Revival','Main Stage','main',3],['sat','20:00','Hollow Pines','Grove Stage','grove',1],['sat','20:15','Echo Valley','Peach Stage','peach',2],['sat','21:30','Wren Collins','Main Stage','main',3],
+['sun','11:30','Magnolia Drive','Peach Stage','peach',1],['sun','12:45','Southbound Sound','Grove Stage','grove',1],['sun','14:00','Riverbend','Main Stage','main',2],['sun','15:15','Peach District','Peach Stage','peach',2],['sun','16:30','Blue Sky Collective','Grove Stage','grove',2],['sun','18:00','Echo Valley','Main Stage','main',2],['sun','19:45','The Lanterns','Peach Stage','peach',2],['sun','21:00','Wren Collins','Main Stage','main',3]
+].map(([day,time,name,stage,node,draw],i)=>({id:'s'+(i+1),day,time,name,stage,node,draw,saved:false}));
+let lineupDay='sat',lineupMode='all';
+const favoriteKey='piedmontPulse.favoriteShows.v2';
+try {const ids=JSON.parse(localStorage.getItem(favoriteKey)||'[]');if(Array.isArray(ids))shows.forEach(x=>x.saved=ids.includes(x.id));}catch{}
+function persistFavorites(){try{localStorage.setItem(favoriteKey,JSON.stringify(shows.filter(s=>s.saved).map(s=>s.id)));}catch{}}
+const serviceKey='piedmontPulse.serviceStatus.v1';
+const services={};
+const isRestroom=p=>p.cat==='restroom'||p.cat==='access';
+function initServices(){
+  for(const p of places){
+    if(isRestroom(p))services[p.id]={status:p.id==='restNW'?'closed':p.id==='restW'?'busy':'available',wait:p.id==='restNW'?0:p.id==='restW'?12:4};
+    else if(p.cat==='food')services[p.id]={status:'available',wait:p.id==='court'?15:8,open:'11:00',close:'22:00'};
+    else if(p.cat==='gate'||p.cat==='info')services[p.id]={status:'available',wait:p.cat==='gate'?gateBase[p.id]||5:5};
+  }
+  try{const stored=JSON.parse(localStorage.getItem(serviceKey)||'{}');for(const [id,v] of Object.entries(stored))if(services[id]&&v&&typeof v==='object'){
+    if(['available','busy','closed'].includes(v.status))services[id].status=v.status;
+    if(Number.isInteger(v.wait)&&v.wait>=0&&v.wait<=180)services[id].wait=v.wait;
+    if(/^([01]\d|2[0-3]):[0-5]\d$/.test(v.open||''))services[id].open=v.open;
+    if(/^([01]\d|2[0-3]):[0-5]\d$/.test(v.close||''))services[id].close=v.close;
+  }}catch{}
+}
+function persistServices(){try{localStorage.setItem(serviceKey,JSON.stringify(services));}catch{}}
+const demoContacts=[{id:'PL-001',name:'Guest 001',channel:'SMS',optIn:true},{id:'PL-002',name:'Guest 002',channel:'Email',optIn:true},{id:'PL-003',name:'Guest 003',channel:'SMS',optIn:false},{id:'PL-004',name:'Guest 004',channel:'Email',optIn:true}];
+function statusBadge(id){const q=services[id];return q?`<span class="pulse-stat ${q.status}">${q.status==='available'?'Available':q.status==='busy'?'Busy':'Closed'}</span>`:'';}
+function serviceText(p){const q=services[p.id];if(!q)return '';if(q.status==='closed')return 'Closed · route still available';let x=`Estimated queue: ${q.wait} min`;
+ if(p.cat==='food')x+=` · Hours: ${fmt(q.open)}–${fmt(q.close)}`;
+ return x;}
+function updateServices(id,prop,value){if(!services[id])return;if(prop==='status'&&!['available','busy','closed'].includes(value))return;
+ if(prop==='wait'){value=Number(value);if(!Number.isInteger(value)||value<0||value>180)return;}
+ if((prop==='open'||prop==='close')&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))return;
+ services[id][prop]=value;persistServices();renderServicePanels();renderList();
+ if(prop==='status'||prop==='open'||prop==='close')addNotification('service',places.find(p=>p.id===id).name+' · service update',`${places.find(p=>p.id===id).name}: ${value}. ${serviceText(places.find(p=>p.id===id))}`,id);
+}
+function renderServicePanels(){
+ const make=(p)=>{const q=services[p.id];return `<div class="pulse-admin-row"><b>${esc(p.name)}</b> ${statusBadge(p.id)}<div class="pulse-controls"><select data-service="${p.id}" data-prop="status"><option value="available" ${q.status==='available'?'selected':''}>Available</option><option value="busy" ${q.status==='busy'?'selected':''}>Busy</option><option value="closed" ${q.status==='closed'?'selected':''}>Closed</option></select><label>Wait <input data-service="${p.id}" data-prop="wait" type="number" min="0" max="180" value="${q.wait}" style="width:65px"> min</label></div>${p.cat==='food'?`<div class="pulse-controls"><label>Opens <input data-service="${p.id}" data-prop="open" type="time" value="${q.open}"></label><label>Closes <input data-service="${p.id}" data-prop="close" type="time" value="${q.close}"></label></div>`:''}</div>`};
+ $('#restroomOps').innerHTML=places.filter(isRestroom).map(make).join('');
+ $('#vendorOps').innerHTML=places.filter(p=>p.cat==='food').map(make).join('');
+ $('#queueOps').innerHTML=places.filter(p=>p.cat==='gate'||p.cat==='info').map(make).join('');
+ for(const x of ['#restroomOps','#vendorOps','#queueOps'])$(x).querySelectorAll('[data-service]').forEach(el=>el.onchange=()=>updateServices(el.dataset.service,el.dataset.prop,el.value));
+ $('#serviceSummary').innerHTML=places.filter(p=>isRestroom(p)||p.cat==='food'||p.cat==='gate'||p.cat==='info').map(p=>`<div class="pulse-admin-row"><b>${esc(p.name)}</b> ${statusBadge(p.id)}<div class="pulse-aux">${esc(serviceText(p))}</div></div>`).join('');
+}
+
+
+/* The one genuinely reported figure: the systems sheet gives gate wait
+   estimates on a 15-minute feed. Everything else below is a forecast. */
+const gateBase = {gate1:14, gate2:7, gate3:4, gate4:9, gate5:3};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ROUTING + UI
+   ═══════════════════════════════════════════════════════════════════════════ */
+const dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+function inside(pt, poly){
+  let c = false;
+  for (let i=0, j=poly.length-1; i<poly.length; j=i++){
+    const a=poly[i], b=poly[j];
+    if (((a[1]>pt[1]) !== (b[1]>pt[1])) &&
+        (pt[0] < (b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1]) + a[0])) c = !c;
+  }
+  return c;
+}
+const metres = u => u * M_PER_UNIT;
+const minutes = u => Math.max(1, Math.round(metres(u) / WALK_M_PER_MIN));
+function fmtDist(u){
+  const m = metres(u);
+  return m < 950 ? Math.round(m/5)*5 + ' m' : (m/1000).toFixed(1) + ' km';
+}
+
+/* ─── graph. Two adjacency maps: every surface, and step-free only. ─── */
+const segs = [];
+const V = new Map(), A = new Map(), AF = new Map(), KIND = new Map();
+const key = p => `${p[0].toFixed(2)}|${p[1].toFixed(2)}`;
+function put(p){
+  const k = key(p);
+  if (!V.has(k)){ V.set(k,p); A.set(k,[]); AF.set(k,[]); }
+  return k;
+}
+function link(pa, pb, kind){
+  const a = put(pa), b = put(pb), w = dist(pa,pb);
+  A.get(a).push([b,w]); A.get(b).push([a,w]);
+  KIND.set(a+'>'+b, kind); KIND.set(b+'>'+a, kind);
+  if (kind !== 'trail'){ AF.get(a).push([b,w]); AF.get(b).push([a,w]); }
+}
+
+function project(p,a,b){
+  const dx=b[0]-a[0], dy=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
+  const q=[a[0]+t*dx, a[1]+t*dy];
+  return {q,t,d:dist(p,q)};
+}
+function snap(p, stepFree){
+  let best=null;
+  for (const [a,b,kind] of segs){
+    if (stepFree && kind==='trail') continue;
+    const pr=project(p,a,b);
+    if (!best || pr.d<best.d) best={...pr, a:key(a), b:key(b)};
+  }
+  return best;
+}
+
+function dijkstra(origin, target, graph){
+  const score=new Map(), prev=new Map(), seen=new Set();
+  for (const k of graph.keys()) score.set(k, Infinity);
+  score.set(origin, 0);
+  while (true){
+    let u=null, bv=Infinity;
+    for (const [k,v] of score) if (!seen.has(k) && v<bv){ bv=v; u=k; }
+    if (u===null || bv===Infinity) break;
+    if (u===target) break;
+    seen.add(u);
+    for (const [v,w] of graph.get(u)||[])
+      if (score.get(u)+w < score.get(v)){ score.set(v, score.get(u)+w); prev.set(v,u); }
+  }
+  const path=[];
+  for (let k=target; k; k=prev.get(k)){ path.unshift(k); if (k===origin) break; }
+  return path[0]===origin ? {path, length:score.get(target)} : null;
+}
+
+/* Snap the guest to the nearest usable walkway, splice in a virtual node,
+   then run Dijkstra. When step-free is on, trails are excluded from both. */
+function solveTo(place, stepFree){
+  const base = stepFree ? AF : A;
+  const source = snap(guest, stepFree);
+  if (!source) return null;
+  const target = key(nodes[place.node]);
+  const graph = new Map([...base].map(([k,v]) => [k, [...v]]));
+  const virtual = '__guest';
+  graph.set(virtual, []);
+  const da = dist(source.q, V.get(source.a)), db = dist(source.q, V.get(source.b));
+  graph.get(virtual).push([source.a,da], [source.b,db]);
+  graph.get(source.a).push([virtual,da]);
+  graph.get(source.b).push([virtual,db]);
+  const found = dijkstra(virtual, target, graph);
+  if (!found) return null;
+  /* How much of the chosen route is unpaved — the thing the old static map
+     could never tell anyone. */
+  let rough = 0;
+  for (let i = 2; i < found.path.length; i++){
+    if (KIND.get(found.path[i-1]+'>'+found.path[i]) === 'trail')
+      rough += dist(V.get(found.path[i-1]), V.get(found.path[i]));
+  }
+  let pts = [guest, source.q, ...found.path.slice(1).map(k => V.get(k))];
+  pts = pts.filter((p,i) => i===0 || dist(p,pts[i-1]) > 1);
+  return { pts, offPath: source.d, total: found.length + source.d, rough };
+}
+
+function rankFor(list){
+  return list.map(p => {
+    const r = solveTo(p, stepFreeOnly);
+    return { p, cost: r ? r.total : Infinity };
+  }).sort((a,b) => a.cost - b.cost);
+}
+
+/* ─── time ─── */
+function fmt(t){
+  const [h,m]=t.split(':').map(Number);
+  return ((h+11)%12+1)+':'+String(m).padStart(2,'0')+' '+(h>=12?'PM':'AM');
+}
+function minsUntil(t){
+  const [h,m]=t.split(':').map(Number);
+  const target=new Date(); target.setHours(h,m,0,0);
+  let d = Math.round((target - new Date())/60000);
+  /* Wrap across midnight so a 23:50 set doesn't read as 23 hours away at 00:05. */
+  if (d > 720) d -= 1440; else if (d < -720) d += 1440;
+  return d;
+}
+function countdown(t){
+  const m=minsUntil(t);
+  if (m<-75) return {text:'Ended', calm:true};
+  if (m<0)   return {text:'On now', calm:false};
+  if (m<60)  return {text:'in '+m+' min', calm:m>25};
+  const h=Math.floor(m/60), r=m%60;
+  return {text:'in '+h+'h'+(r?' '+r+'m':''), calm:true};
+}
+
+/* Gates surge as people arrive for the next set. */
+function gateWait(id){
+  const soon = shows.filter(s => { const m = minsUntil(s.time); return m > 0 && m < 50; }).length;
+  return Math.round((gateBase[id] || 5) * (1 + soon * 0.45));
+}
+
+/* ─── state ─── */
+let guest=[760,972], selected=null, cat='restroom', query='',
+    stepFreeOnly=false, online=true, lastSync=new Date();
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MAP RENDERER — draws the site plan from the data above.
+   Every path drawn here is the exact polyline the router walks. There is no
+   separate artwork to fall out of sync.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const PW = 1500, PH = 1000;
+
+/* Deterministic noise so the plan looks identical on every load. */
+let _s = 20251205;
+const rnd = () => (_s = (_s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+
+/* Gentle bulge keeps walkways from looking like a circuit diagram, while the
+   polyline stays the single truth for drawing and routing alike. */
+function polyFor(a, b, i) {
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+  if (len < 90) return [a, b];
+  const amp = Math.min(26, len * 0.055) * (i % 2 ? 1 : -1);
+  return [a, [mx - dy / len * amp, my + dx / len * amp], b];
+}
+
+function trailNamePath(sign){
+  const coords=[];
+  for(const [from,to] of sign.links){
+    const index=edges.findIndex(([a,b])=>a===from&&b===to||a===to&&b===from);
+    if(index<0)continue;
+    const [a,b]=edges[index];
+    const part=polyFor(nodes[a],nodes[b],index);
+    if(a!==from)part.reverse();
+    coords.push(...(coords.length?part.slice(1):part));
+  }
+  return coords.map((p,i)=>(i?'L':'M')+p.join(' ')).join(' ');
+}
+
+/* Water feature — a real landmark people orient by. */
+const POND = { cx: 950, cy: 310, rx: 104, ry: 80 };
+
+/* Crowd areas in front of each stage. */
+const BOWLS = [
+  { pts: [[310,700],[600,700],[600,845],[310,845]], label: null },
+  { pts: [[266,236],[470,236],[470,330],[266,330]], label: null },
+  { pts: [[1100,308],[1300,308],[1300,410],[1100,410]], label: null }
+];
+
+/* Stage platforms: [x, y, w, h, label, rotation] */
+const STRUCTS = [
+  { x:467, y:811, w:175, h:44, label:'MAIN STAGE', compact:true },
+  { x:248, y:176, w:252, h:58, label:'GROVE STAGE', small:true },
+  { x:1082,y:236, w:252, h:58, label:'PEACH STAGE', small:true }
+];
+
+const SITE = [
+  [200,60],[700,40],[1160,46],[1420,300],[1470,470],[1400,760],
+  [1180,960],[760,992],[330,950],[90,700],[60,420],[120,180]
+];
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+
+function buildMap(svg, segsOut) {
+  const L = [];  // layer strings, painted in order
+
+  /* ── ground ── */
+  L.push(`<rect x="0" y="0" width="${PW}" height="${PH}" fill="#DCE8D4"/>`);
+  L.push(`<polygon points="${SITE.map(p=>p.join(',')).join(' ')}" fill="#C8DCBC"/>`);
+
+  /* mown-grass banding, very low contrast — reads as turf, not stripes */
+  let bands = '';
+  for (let y = 60; y < PH; y += 46)
+    bands += `<rect x="0" y="${y}" width="${PW}" height="23" fill="#C2D7B4" opacity=".5"/>`;
+  L.push(`<g clip-path="url(#siteClip)">${bands}</g>`);
+
+  /* ── pond ── */
+  L.push(
+    `<ellipse cx="${POND.cx}" cy="${POND.cy}" rx="${POND.rx+7}" ry="${POND.ry+7}" fill="#B6CFA6"/>` +
+    `<ellipse cx="${POND.cx}" cy="${POND.cy}" rx="${POND.rx}" ry="${POND.ry}" fill="#8FC4DC"/>` +
+    `<ellipse cx="${POND.cx}" cy="${POND.cy-18}" rx="${POND.rx*0.6}" ry="${POND.ry*0.42}" fill="#A6D2E6" opacity=".7"/>`
+  );
+
+  /* ── crowd bowls ── */
+  for (const b of BOWLS)
+    L.push(`<polygon points="${b.pts.map(p=>p.join(',')).join(' ')}" fill="#AEC69E" ` +
+           `stroke="#9DB88C" stroke-width="3" stroke-dasharray="10 8"/>`);
+
+  /* ── walkways ── build geometry once, draw twice (halo then surface) ── */
+  const geom = edges.map(([a, b, kind], i) => ({
+    kind, pts: polyFor(nodes[a], nodes[b], i)
+  }));
+  for (const g of geom)
+    for (let i = 1; i < g.pts.length; i++) segsOut.push([g.pts[i-1], g.pts[i], g.kind]);
+
+  const widths = { main: 23, path: 15, trail: 9 };
+  let halo = '', surf = '';
+  for (const g of geom) {
+    const pts = g.pts.map(p => p.join(',')).join(' ');
+    const w = widths[g.kind];
+    if (g.kind === 'trail') {
+      surf += `<polyline points="${pts}" fill="none" stroke="#B9A277" stroke-width="${w}" `
+            + `stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="17 13" opacity=".95"/>`;
+    } else {
+      halo += `<polyline points="${pts}" fill="none" stroke="#A9BE9C" stroke-width="${w+9}" `
+            + `stroke-linecap="round" stroke-linejoin="round"/>`;
+      surf += `<polyline points="${pts}" fill="none" stroke="#EFE7D6" stroke-width="${w}" `
+            + `stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+  }
+  L.push(halo, surf);
+
+  /* ── trees: only where they cannot sit on a walkway, in water, or in a bowl ── */
+  const far = p => {
+    for (const [a, b] of segsOut) {
+      const dx = b[0]-a[0], dy = b[1]-a[1];
+      const t = Math.max(0, Math.min(1, ((p[0]-a[0])*dx + (p[1]-a[1])*dy) / (dx*dx + dy*dy || 1)));
+      if (Math.hypot(p[0]-(a[0]+t*dx), p[1]-(a[1]+t*dy)) < 42) return false;
+    }
+    if (Math.hypot((p[0]-POND.cx)/(POND.rx+30), (p[1]-POND.cy)/(POND.ry+30)) < 1) return false;
+    for (const b of BOWLS) {
+      const xs = b.pts.map(q=>q[0]), ys = b.pts.map(q=>q[1]);
+      if (p[0] > Math.min(...xs)-20 && p[0] < Math.max(...xs)+20 &&
+          p[1] > Math.min(...ys)-20 && p[1] < Math.max(...ys)+20) return false;
+    }
+    for (const s of STRUCTS)
+      if (p[0] > s.x-24 && p[0] < s.x+s.w+24 && p[1] > s.y-24 && p[1] < s.y+s.h+24) return false;
+    return true;
+  };
+  let trees = '';
+  for (let i = 0; i < 420; i++) {
+    const p = [60 + rnd()*(PW-120), 50 + rnd()*(PH-100)];
+    if (!inside(p, SITE) || !far(p)) continue;
+    const r = 11 + rnd()*9;
+    trees += `<circle cx="${p[0].toFixed(0)}" cy="${(p[1]+r*0.3).toFixed(0)}" r="${(r*0.95).toFixed(1)}" fill="#7D9E6C" opacity=".5"/>`
+           + `<circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="${r.toFixed(1)}" fill="#8FB47C"/>`
+           + `<circle cx="${(p[0]-r*0.3).toFixed(0)}" cy="${(p[1]-r*0.3).toFixed(0)}" r="${(r*0.5).toFixed(1)}" fill="#A3C98E" opacity=".8"/>`;
+  }
+  L.push(trees);
+
+  /* ── stage platforms ── */
+  let st = '';
+  for (const s of STRUCTS) {
+    st += `<rect x="${s.x}" y="${s.y+5}" width="${s.w}" height="${s.h}" rx="7" fill="#0A1F33" opacity=".22"/>`
+        + `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="7" fill="#143A5E"/>`
+        + `<rect x="${s.x+6}" y="${s.y+6}" width="${s.w-12}" height="${s.h-12}" rx="4" fill="#1D5085"/>`
+        + `<text x="${s.x+s.w/2}" y="${s.y+s.h/2}" class="plat${s.compact?' mainplat':''}${s.small?' smallplat':''}">${s.label}</text>`;
+  }
+  L.push(st);
+
+  /* ── food court tents ── */
+  let tents = '';
+  for (let i = 0; i < 6; i++) {
+    const x = 706 + (i % 3) * 56, y = 524 + Math.floor(i / 3) * 50;
+    tents += `<rect x="${x}" y="${y}" width="46" height="40" rx="6" fill="#E0762F"/>`
+           + `<rect x="${x}" y="${y}" width="46" height="14" rx="6" fill="#F2954F"/>`;
+  }
+  L.push(tents + `<text x="788" y="496" class="feat">FOOD COURT</text>`);
+
+  /* ── permanent labels — the things everyone orients by ── */
+  L.push(
+    `<text x="${POND.cx}" y="${POND.cy+6}" class="feat water">THE POND</text>` +
+    `<circle cx="768" cy="700" r="30" fill="#6D8F5C"/><circle cx="768" cy="700" r="19" fill="#8FB47C"/>` +
+    `<text x="768" y="656" class="feat">THE OAK</text>`
+  );
+
+  /* ── gate tags: permanent, because gates are what everyone orients by ── */
+  let gates = '';
+  for (const g of places.filter(p => p.cat === 'gate')) {
+    const [x,y] = nodes[g.node];
+    const w = 86, inset = y > 900 ? -62 : y < 120 ? 62 : 0;
+    const gx = x < 220 ? x + 76 : x > 1300 ? x - 76 : x;
+    gates += `<g transform="translate(${gx} ${y + inset})">` +
+      `<rect x="${-w/2}" y="-24" width="${w}" height="48" rx="24" fill="#37474F" ` +
+      `stroke="#fff" stroke-width="4"/>` +
+      `<text y="2" class="gatetag">${g.icon}</text></g>`;
+  }
+  L.push(gates);
+
+  /* ── scale bar: 250 units = 100 m, by construction ── */
+  L.push(
+    `<g transform="translate(1030 936)">` +
+      `<rect x="-20" y="-44" width="300" height="74" rx="14" fill="#FFFFFF" opacity=".9"/>` +
+      `<rect x="0" y="0" width="125" height="12" fill="#13283C"/>` +
+      `<rect x="125" y="0" width="125" height="12" fill="#FFFFFF" stroke="#13283C" stroke-width="3.5"/>` +
+      `<text x="0"   y="-22" class="scale" text-anchor="start">0</text>` +
+      `<text x="250" y="-22" class="scale" text-anchor="end">100 m</text>` +
+    `</g>`
+  );
+
+  svg.innerHTML =
+    `<defs><clipPath id="siteClip">` +
+      `<polygon points="${SITE.map(p=>p.join(',')).join(' ')}"/>` +
+    `</clipPath>` +
+    TRAIL_NAMES.map(s=>`<path id="trail-${s.id}" d="${trailNamePath(s)}"/>`).join('') +
+    `</defs>` +
+    L.join('') +
+    `<polygon id="zone" points="${SITE.map(p=>p.join(',')).join(' ')}" fill="none" ` +
+      `stroke="#0F7A5E" stroke-width="5" stroke-dasharray="16 11" opacity=".5" pointer-events="none"/>` +
+    `<polyline id="routeHalo" class="route" points="" stroke="#082F32" opacity=".28" pointer-events="none"/>` +
+    `<polyline id="routeLine" class="route" points="" pointer-events="none"/>` +
+    `<g aria-hidden="true" pointer-events="none">`+
+      TRAIL_NAMES.map(s=>`<text class="trailName"><textPath href="#trail-${s.id}" startOffset="${s.offset}">${s.name}</textPath></text>`).join('')+
+    `</g>`+
+    `<g id="routeEnd" pointer-events="none" display="none">` +
+      `<circle r="27" fill="#fff"/><circle r="20" fill="#0C936A"/><circle r="8" fill="#fff"/>` +
+    `</g>` +
+    `<g id="stops"></g>` +
+    `<g id="guestMarker" pointer-events="none">` +
+      `<circle class="pulse" cx="0" cy="0" r="24" fill="#2F9BFF" fill-opacity=".22"/>` +
+      /* Rotated by attribute, not CSS: the attribute turns about the group's own
+         origin, which is already the guest's position. */
+      `<g id="guestArrow" transform="rotate(0)">` +
+        `<path d="M 0,-44 L 28,34 L 0,22 L -28,34 Z" fill="#2F9BFF" stroke="#fff" ` +
+          `stroke-width="9" stroke-linejoin="round" paint-order="stroke fill"/>` +
+      `</g>` +
+    `</g>`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   UI
+   ═══════════════════════════════════════════════════════════════════════════ */
+/* Anchor the line-up to whenever the app is opened, so it always lands
+   mid-festival with sets in progress — and so fixed times can't go stale.
+   Must run before anything reads a show time. */
+/* Full-day event set times remain fixed until an authorized demo update. */
+
+/* ─── notifications received on this device ─── */
+const UPDATE_STORE = 'piedmontPulse.updates.v1';
+let notifications = [], notificationHistory = [], notificationView = 'new',
+    updatedShows = {}, menuUpdates = {}, sampleNotificationsVersion = 0;
+function validNotification(n){
+  return n && typeof n.id === 'string' && /^[a-z0-9-]+$/.test(n.id) &&
+    ['show','food','service'].includes(n.type) && typeof n.title === 'string' &&
+    typeof n.message === 'string' && Number.isFinite(n.at) &&
+    places.some(p => p.id === n.placeId);
+}
+function archiveNotifications(items){
+  const combined = [...items.map(n => ({...n, archivedAt:Date.now()})), ...notificationHistory];
+  const seen = new Set();
+  notificationHistory = combined.filter(n => {
+    const key = n.id + ':' + n.at;
+    if(seen.has(key)) return false;
+    seen.add(key); return true;
+  }).sort((a,b) => b.at - a.at).slice(0,200);
+}
+function restoreUpdates(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(UPDATE_STORE) || 'null');
+    if(!saved) return;
+    notificationHistory = Array.isArray(saved.notificationHistory)
+      ? saved.notificationHistory.filter(validNotification).slice(0,200) : [];
+    const received = Array.isArray(saved.notifications) ? saved.notifications.filter(validNotification) : [];
+    if(saved.day !== new Date().toDateString()){
+      archiveNotifications(received);
+      return;
+    }
+    sampleNotificationsVersion = saved.sampleNotificationsVersion === 1 ? 1 : 0;
+    notifications = received.slice(0,30);
+    archiveNotifications(received.slice(30));
+    for(const message of [...notifications, ...notificationHistory]){
+      if(message.type === 'food' && message.id.startsWith('sample-food-v1')){
+        const vendor = places.find(p => p.id === message.placeId);
+        if(vendor) message.title = vendor.name + ' — menu update';
+      }
+    }
+    updatedShows = {};
+    for(const show of shows){
+      const time = saved.updatedShows?.[show.id];
+      if(typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time)){
+        updatedShows[show.id] = time; show.time = time;
+      }
+    }
+    menuUpdates = {};
+    for(const place of places.filter(p => p.cat === 'food')){
+      const storedText = saved.menuUpdates?.[place.id];
+      const text = storedText === 'Example: Vegetarian wraps are sold out; rice bowls are still available.'
+        ? 'Vegetarian wraps are sold out; Rice Bowls are still available.' : storedText;
+      if(typeof text === 'string' && text.trim()){
+        menuUpdates[place.id] = text.slice(0,240); place.menuUpdate = text.slice(0,240);
+      }
+    }
+    if(typeof saved.lastSync === 'number') lastSync = new Date(saved.lastSync);
+  }catch{ /* Storage can be unavailable; updates still work in this page. */ }
+}
+function persistUpdates(){
+  try{
+    localStorage.setItem(UPDATE_STORE, JSON.stringify({day:new Date().toDateString(),
+      notifications, notificationHistory, updatedShows, menuUpdates, sampleNotificationsVersion, lastSync:lastSync.getTime()}));
+  }catch{ /* Keep the current session usable if storage is blocked. */ }
+}
+function notificationVisual(type){
+  const art = type === 'show'
+    ? `<svg viewBox="0 0 100 100" fill="none">
+        <path d="M15 73h70M23 73V48h54v25" stroke="#77618B" stroke-width="3" stroke-linecap="round"/>
+        <path d="m18 47 32-19 32 19H18Z" fill="#B49BC9"/>
+        <path d="M24 48h52" stroke="#77618B" stroke-width="3"/>
+        <path d="M38 50v22m24-22v22" stroke="#D5C6E2" stroke-width="5"/>
+        <rect x="45" y="53" width="11" height="21" rx="5.5" fill="#7E658F"/>
+        <path d="M50 72v9m-7 0h14" stroke="#77618B" stroke-width="3" stroke-linecap="round"/>
+        <path d="M71 18v12m0-10 9-2v10" stroke="#77618B" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="68" cy="31" rx="4" ry="3" fill="#77618B"/><ellipse cx="77" cy="29" rx="4" ry="3" fill="#77618B"/>
+        <path d="m23 23 2 5 5 1-5 2-2 5-1-5-5-2 5-1Z" fill="#C29466"/>
+      </svg>`
+    : `<svg viewBox="0 0 100 100" fill="none">
+        <ellipse cx="50" cy="80" rx="29" ry="4" fill="#B9CBB1" opacity=".65"/>
+        <path d="M20 48h60c-2 20-12 31-30 31S22 68 20 48Z" fill="#F4E6CA"/>
+        <path d="M20 48h60c-2 20-12 31-30 31S22 68 20 48Z" stroke="#769266" stroke-width="2.5"/>
+        <ellipse cx="50" cy="48" rx="30" ry="9" fill="#ADC49B" stroke="#769266" stroke-width="2.5"/>
+        <path d="M29 44c-6-14 1-21 10-9 0-17 12-17 14-4 9-16 22-11 16 7 11-3 15 5 6 10" fill="#87AB73"/>
+        <path d="M38 42c2-10 13-10 15 0" fill="#D4A16B"/>
+        <circle cx="62" cy="42" r="5" fill="#C97F64"/>
+        <path d="m67 14-8 27m17-25L65 42" stroke="#9A805C" stroke-width="3" stroke-linecap="round"/>
+        <path d="m19 23 2 4 4 1-4 2-2 4-1-4-4-2 4-1Z" fill="#C29466"/>
+      </svg>`;
+  return `<div class="noticevisual" aria-hidden="true">${art}</div>`;
+}
+/* Measured accordion transition. Reference: developer.mozilla.org/en-US/docs/Web/API/Element/animate */
+let notificationDropdown = null;
+function createNotificationDropdown(details){
+  const summary = details.querySelector('summary'), body = details.querySelector('.updatebody') || details.querySelector('.dbody');
+  const preference = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let targetOpen = details.open, animation = null, fade = null;
+  function setState(open){
+    targetOpen = open;
+    details.dataset.expanded = String(open);
+    summary.setAttribute('aria-expanded', String(open));
+    body.inert = !open;
+  }
+  function stopAnimations(){
+    if(animation){ animation.onfinish = null; animation.cancel(); animation = null; }
+    if(fade){ fade.cancel(); fade = null; }
+  }
+  function settle(open){
+    stopAnimations();
+    details.open = open;
+    details.style.height = '';
+    details.style.overflow = '';
+    setState(open);
+  }
+  function setOpen(open, refresh = false){
+    open = Boolean(open);
+    if(!refresh && open === targetOpen && (animation || details.open === open)) return;
+    const start = details.getBoundingClientRect().height;
+    const opacity = details.open && typeof getComputedStyle === 'function'
+      ? Number(getComputedStyle(body).opacity) : 0;
+    stopAnimations();
+    setState(open);
+    if(preference?.matches || typeof details.animate !== 'function'){
+      settle(open); return;
+    }
+    // Keep the native disclosure open until its closing animation has finished.
+    details.style.height = start + 'px';
+    details.style.overflow = 'hidden';
+    details.open = true;
+    const box = typeof getComputedStyle === 'function' ? getComputedStyle(details) : {};
+    const border = (parseFloat(box.borderTopWidth) || 0) + (parseFloat(box.borderBottomWidth) || 0);
+    const end = summary.offsetHeight + (open ? body.offsetHeight : 0) + border;
+    if(Math.abs(start - end) < 1){ settle(open); return; }
+    const options = {duration:open ? 340 : 260,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'};
+    const current = details.animate([{height:start + 'px'},{height:end + 'px'}],options);
+    animation = current;
+    if(typeof body.animate === 'function'){
+      fade = body.animate([{opacity},{opacity:open ? 1 : 0}],options);
+    }
+    current.onfinish = () => {
+      if(animation === current) settle(open);
+    };
+  }
+  summary.addEventListener('click', event => { event.preventDefault(); setOpen(!targetOpen); });
+  details.addEventListener('keydown', event => {
+    if(event.key === 'Escape' && targetOpen){ event.preventDefault(); summary.focus(); setOpen(false); }
+  });
+  details.addEventListener('toggle', () => {
+    if(!animation) setState(details.open);
+  });
+  preference?.addEventListener?.('change', () => {
+    if(preference.matches && animation) settle(targetOpen);
+  });
+  setState(targetOpen);
+  return {setOpen,refresh(){ if(animation && targetOpen) setOpen(true,true); }};
+}
+function openNotifications(){
+  if(notificationDropdown) notificationDropdown.setOpen(true);
+  else $('#notificationCenter').open = true;
+}
+function emptyNotificationVisual(past){
+  const badge = past
+    ? '<path d="M75 63v9l6 4" stroke="#4D8061" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+    : '<path d="m67 72 5 5 10-11" stroke="#4D8061" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+  return `<div class="noticevisual emptyvisual" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none">
+    <ellipse cx="46" cy="83" rx="25" ry="4" fill="#C2D2BA" opacity=".6"/>
+    <path d="M29 48c0-13 6-21 17-21s17 8 17 21c0 13 4 16 7 20H22c3-4 7-7 7-20Z" fill="#C9B6DA" stroke="#88719A" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M40 73c1 7 11 7 12 0" fill="#A68CBA"/>
+    <path d="M43 24v-3a3 3 0 0 1 6 0v3" stroke="#88719A" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M36 41c1-5 4-8 8-9" stroke="#E9DFF1" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="75" cy="72" r="15" fill="#ECF5E9" stroke="#7FA174" stroke-width="2.5"/>
+    ${badge}
+    <path d="m77 23 2 5 5 1-5 2-2 5-2-5-5-2 5-1Z" fill="#C49C6B"/>
+    <circle cx="19" cy="38" r="2.5" fill="#ADBEA4"/>
+  </svg></div>`;
+}
+function emptyNotifications(past){
+  const title = past ? 'No past messages yet' : 'No new notifications';
+  const text = past ? 'Notifications you dismiss will be saved here for you to read again.'
+    : 'You’re all caught up! New show-time and food menu updates will appear here.';
+  return `<div class="notificationempty"><div><h3>${title}</h3><p>${text}</p>${!past && notificationHistory.length
+      ? '<button type="button" data-view-notification-history>View past messages ↗</button>' : ''}</div>${emptyNotificationVisual(past)}</div>`;
+}
+function renderNotifications(){
+  const past = notificationView === 'past';
+  const messages = past ? notificationHistory : notifications;
+  $('#notificationCount').textContent = notifications.length ? notifications.length + ' new' : 'No new messages';
+  $('#showNewNotifications').textContent = 'New' + (notifications.length ? ' · ' + notifications.length : '');
+  $('#showPastNotifications').textContent = 'Past messages' + (notificationHistory.length ? ' · ' + notificationHistory.length : '');
+  for(const [selector,active] of [['#showNewNotifications',!past],['#showPastNotifications',past]]){
+    $(selector).classList.toggle('active', active);
+    $(selector).setAttribute('aria-pressed', String(active));
+  }
+  $('#dismissNotifications').hidden = past || !notifications.length;
+  $('#notificationList').innerHTML = messages.length ? messages.map((n,index) => {
+    const date = new Date(n.at);
+    const clock = date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    const stamp = date.toDateString() === new Date().toDateString() ? clock
+      : date.toLocaleDateString([], {month:'short',day:'numeric'}) + ' · ' + clock;
+    return `<article class="notice ${n.type}" data-notice-index="${index}" data-notice-key="${notificationView}-${n.id}-${n.at}">
+      ${notificationVisual(n.type)}
+      <div class="noticecopy"><span class="tag">${n.type === 'show' ? 'Show-Time Change' : n.type==='service' ? 'Facility Update' : 'Food / Venue Update'} · ${esc(stamp)}</span>
+      <h3>${esc(n.title.replace(/ — menu update$/i,' — Menu Update').replace(/ — new start time$/i,' — New Start Time'))}</h3><p>${esc(n.message.replace(/\brice bowls\b/gi,'Rice Bowls'))}</p>
+      <button type="button" class="noticeroute" data-update-route="${n.placeId}">${n.type === 'show' ? 'Route to stage' : 'Route to location'} <span aria-hidden="true">↗</span></button></div>
+      ${past ? '' : `<button type="button" class="noticeclose" data-dismiss-update="${n.id}" aria-label="Move update to past messages">×</button>`}
+    </article>`;
+  }).join('') : emptyNotifications(past);
+  notificationDropdown?.refresh();
+}
+function addNotification(type,title,message,placeId){
+  notifications.unshift({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),
+    type,title,message,placeId,at:Date.now()});
+  archiveNotifications(notifications.slice(30));
+  notifications = notifications.slice(0,30);
+  notificationView = 'new';
+  persistUpdates();
+  renderNotifications();
+  openNotifications();
+  $('#notificationAnnouncer').textContent = title + '. ' + message;
+}
+function seedSampleNotifications(){
+  if(sampleNotificationsVersion === 1) return;
+  const now = Date.now();
+  const samples = [];
+  const show = shows.find(s => s.id === 's2');
+  if(show && !updatedShows[show.id]){
+    const old = show.time;
+    const [hour,minute] = old.split(':').map(Number);
+    const total = (hour * 60 + minute + 15) % (24 * 60);
+    const next = String(Math.floor(total / 60)).padStart(2,'0') + ':' + String(total % 60).padStart(2,'0');
+    show.time = next; updatedShows[show.id] = next;
+    samples.push({id:'sample-show-v1-'+new Date().setHours(0,0,0,0),type:'show',example:true,
+      title:'Echo Valley — New Start Time',
+      message:`Echo Valley has moved from ${fmt(old)} to ${fmt(next)} at Peach Stage. Your schedule now shows the updated time.`,
+      placeId:'peach',at:now - 2 * 60000});
+  }
+  const food = places.find(p => p.id === 'court');
+  if(food && !menuUpdates[food.id]){
+    const text = 'Vegetarian wraps are sold out; Rice Bowls are still available.';
+    food.menuUpdate = text; menuUpdates[food.id] = text;
+    samples.push({id:'sample-food-v1-'+new Date().setHours(0,0,0,0),type:'food',example:true,
+      title:food.name + ' — Menu Update',
+      message:'Vegetarian wraps are sold out; Rice Bowls are still available. Check the food card for the latest menu update.',
+      placeId:food.id,at:now - 5 * 60000});
+  }
+  notifications = [...notifications, ...samples].sort((a,b) => b.at - a.at).slice(0,30);
+  sampleNotificationsVersion = 1;
+  persistUpdates();
+}
+restoreUpdates();
+seedSampleNotifications();
+
+const svg = $('#festivalMap'), wrap = $('#mapwrap');
+
+buildMap(svg, segs);
+for (const [a,b,kind] of segs) link(a,b,kind);
+
+/* ─── unified search choices ─── */
+function renderSearchChoices(){
+  const q = query.toLowerCase().trim();
+  $('#tabs').innerHTML =
+    `<button type="button" class="chip${!cat && !q?' on':''}" data-cat="all" aria-pressed="${!cat && !q}">All locations</button>` +
+    Object.entries(cats).map(([k,c]) =>
+      `<button type="button" class="chip${!q && k===cat?' on':''}" data-cat="${k}" aria-pressed="${!q && k===cat}">${c.label}</button>`).join('');
+}
+let searchOpen = false, searchMenuAnimation = null;
+function setSearchOpen(open){
+  open = Boolean(open);
+  const panel = $('#searchChoices');
+  if(open === searchOpen && (searchMenuAnimation || panel.hidden === !open)) return;
+  const wasHidden = panel.hidden;
+  const previous = !wasHidden && typeof getComputedStyle === 'function' ? getComputedStyle(panel) : null;
+  const start = {opacity:previous ? previous.opacity : wasHidden ? 0 : 1,
+    transform:previous ? previous.transform : wasHidden ? 'translateY(-6px) scaleY(.97)' : 'none'};
+  if(searchMenuAnimation){ searchMenuAnimation.onfinish=null; searchMenuAnimation.cancel(); searchMenuAnimation=null; }
+  searchOpen = open;
+  $('#search').setAttribute('aria-expanded', String(open));
+  $('#searchCategories').setAttribute('aria-expanded', String(open));
+  panel.inert = !open;
+  panel.style.pointerEvents = open ? '' : 'none';
+  const finish = () => {
+    if(searchMenuAnimation){ searchMenuAnimation.onfinish=null; searchMenuAnimation.cancel(); searchMenuAnimation=null; }
+    panel.hidden = !searchOpen; panel.style.pointerEvents = '';
+  };
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced || typeof panel.animate !== 'function'){ finish(); return; }
+  panel.hidden = false;
+  const animation = panel.animate([start,{opacity:open ? 1 : 0,
+    transform:open ? 'none' : 'translateY(-6px) scaleY(.97)'}],
+    {duration:open ? 260 : 200,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'});
+  searchMenuAnimation = animation;
+  animation.onfinish = () => { if(searchMenuAnimation === animation) finish(); };
+}
+renderSearchChoices();
+
+/* ─── markers ─── */
+const markers = new Map();
+/* Nudge dense amenity symbols off the walking lines; routes still end at nodes. */
+const markerOffset = {
+  court:[-50,-28], atmC:[-60,-35], chgC:[54,-35], infoCourt:[-45,15],
+  restA2:[58,10], watC:[47,38], merch:[-50,0], meetOak:[-45,35],
+  restA1:[-50,-25], infoGate:[50,35], aidGate:[60,-18],
+  restS:[-45,5], meetGate:[-50,8], lost:[58,8]
+};
+for (const p of places){
+  const [x,y] = nodes[p.node];
+  const [dx,dy] = markerOffset[p.id] || [0,0];
+  const c = cats[p.cat];
+  const icon = p.icon || c.icon;
+  const compact = p.id === 'court';
+  const g = document.createElementNS(NS,'g');
+  g.setAttribute('class',compact?'stop foodcourt-pin':'stop');
+  g.setAttribute('transform',`translate(${x+dx} ${y+dy})`);
+  /* Keep the map symbols small while retaining a generous touch target. */
+  g.innerHTML =
+    (dx || dy ? `<path d="M ${-dx} ${-dy} L 0 0" fill="none" stroke="${c.color}" stroke-width="3" opacity=".65"/>` : '') +
+    `<circle r="56" fill="transparent"/>` +
+    `<circle r="${compact?23:27}" fill="#fff" opacity=".92"/>` +
+    `<circle r="${compact?19:23}" fill="${c.color}" stroke="#fff" stroke-width="4"/>` +
+    `<text y="2" class="${icon.length>1?'two':''}">${icon}</text>`;
+  g.addEventListener('click', e => { e.stopPropagation(); routeTo(p.id); });
+  $('#stops').appendChild(g);
+  markers.set(p.id, g);
+}
+function categoryMatches(place, category){
+  return place.cat === category || (category === 'restroom' &&
+    place.cat === 'access' && /\brestrooms?\b/i.test(place.name));
+}
+function visible(){
+  if (query) return matches();
+  return cat ? places.filter(p => categoryMatches(p, cat)) : places;
+}
+function syncMarkers(){
+  const vis = new Set(visible().map(p => p.id));
+  for (const p of places){
+    /* Gate tags are already drawn on the map; show their pins when filtering or routing. */
+    const show = (vis.has(p.id) && (p.cat !== 'gate' || cat || query)) || p.id === selected;
+    markers.get(p.id).setAttribute('display', show ? '' : 'none');
+    markers.get(p.id).setAttribute('opacity', p.id === selected ? '1' : '.93');
+  }
+}
+
+/* ─── search. Guests type "bathrooms", so the box has to understand that. ─── */
+function matches(){
+  const q = query.toLowerCase().trim();
+  if (!q) return [];
+  const mapped = synonyms[q];
+  const hits = places.filter(p => {
+    if (mapped && categoryMatches(p, mapped)) return true;
+    for (const [word,c] of Object.entries(synonyms))
+      if (word.includes(q) && q.length>2 && categoryMatches(p, c)) return true;
+    return p.name.toLowerCase().includes(q)
+        || p.near.toLowerCase().includes(q)
+        || cats[p.cat].label.toLowerCase().includes(q);
+  });
+  return hits;
+}
+
+/* ─── lists ─── */
+let destinationsExpanded = false, destinationListKey = '', destinationsTransitioning = false;
+let destinationsListAnimation = null, destinationRowAnimations = [];
+function stopDestinationsAnimation(){
+  if(destinationsListAnimation){ destinationsListAnimation.onfinish=null; destinationsListAnimation.cancel(); destinationsListAnimation=null; }
+  for(const effect of destinationRowAnimations) effect.cancel();
+  destinationRowAnimations=[];
+}
+function resetDestinationTransition(){
+  stopDestinationsAnimation(); destinationsTransitioning=false;
+  const list=$('#destinations'); list.style.height=''; list.style.overflow='';
+}
+function finishDestinationTransition(){ resetDestinationTransition(); renderList(); }
+function toggleMoreDestinations(){
+  const list=$('#destinations'), start=list.getBoundingClientRect().height;
+  stopDestinationsAnimation(); destinationsExpanded=!destinationsExpanded;
+  const reduced=typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced || typeof list.animate !== 'function'){ resetDestinationTransition(); renderList(); return; }
+  destinationsTransitioning=true; list.style.height=''; list.style.overflow=''; renderList();
+  const extras=[...list.querySelectorAll('[data-extra-destination]')];
+  for(const row of extras){ row.inert=!destinationsExpanded; if(!destinationsExpanded) row.style.display='none'; }
+  const end=list.getBoundingClientRect().height;
+  for(const row of extras) row.style.display='';
+  if(Math.abs(start-end)<1){ finishDestinationTransition(); return; }
+  list.style.height=start+'px'; list.style.overflow='hidden';
+  const options={duration:destinationsExpanded ? 340 : 260,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'};
+  const animation=list.animate([{height:start+'px'},{height:end+'px'}],options);
+  destinationsListAnimation=animation;
+  destinationRowAnimations=extras.filter(row=>typeof row.animate === 'function').map(row=>
+    row.animate([{opacity:destinationsExpanded ? 0 : 1},{opacity:destinationsExpanded ? 1 : 0}],options));
+  animation.onfinish=()=>{ if(destinationsListAnimation === animation) finishDestinationTransition(); };
+}
+
+const ordinal = i => ['Closest','2nd closest','3rd closest','4th closest','5th closest'][i] || `${i+1}th closest`;
+
+function renderFoodMenu(place){
+  if(place.cat !== 'food') return '';
+  const updates = (place.menuUpdate || '').split(/;|\r?\n/).map(text => text.trim()).filter(Boolean);
+  return `<div class="foodmenu"><h3>Menu Updates</h3>${updates.length
+    ? '<ul>' + updates.map(text => `<li>${esc(text.replace(/\brice bowls\b/gi,'Rice Bowls'))}</li>`).join('') + '</ul>'
+    : '<p>No menu updates posted yet.</p>'}</div>`;
+}
+
+function renderList(){
+  const list = visible();
+  const ranked = rankFor(list);
+  const key = JSON.stringify([cat, query.trim().toLowerCase()]);
+  if(key !== destinationListKey){ resetDestinationTransition(); destinationsExpanded = false; destinationListKey = key; }
+  const shown = destinationsExpanded || destinationsTransitioning ? ranked : ranked.slice(0,3);
+  const c = cats[cat] || {label:'Locations'};
+  $('#listTitle').textContent = query ? `Results for “${query}”` : 'Nearest ' + c.label.replace(/&amp;/g,'&');
+  $('#destCount').textContent = shown.length < ranked.length
+    ? shown.length + ' of ' + ranked.length + ' shown' : ranked.length + ' found';
+  const more = $('#moreDestinations');
+  more.hidden = ranked.length <= 3;
+  more.textContent = destinationsExpanded ? 'Show fewer' : 'Touch for more (' + Math.max(0,ranked.length - 3) + ')';
+  more.setAttribute('aria-expanded', String(destinationsExpanded));
+  more.setAttribute('aria-label', destinationsExpanded ? 'Show the three closest destinations' : 'Show ' + Math.max(0,ranked.length - 3) + ' more destinations');
+  more.onclick = toggleMoreDestinations;
+
+  $('#destinations').innerHTML = ranked.length ? shown.map(({p,cost},i) => {
+    const out = cost === Infinity, here = cost < 12;
+    const best = i===0 && !out;
+    const chip = services[p.id] ? statusBadge(p.id) : ''; 
+    return `<div class="card ${p.cat === 'food' ? 'foodcard ' : ''}${out?'off':''} ${selected===p.id?'sel':''}" data-select-route="${p.id}"${i >= 3 ? ' data-extra-destination' : ''}>
+      <span class="dot" style="background:${cats[p.cat].color}">${esc(p.icon||cats[p.cat].icon)}</span>
+      <div class="cbody">
+        <span class="tag">${
+          out ? 'No step-free route' : here ? "You're here" : ordinal(i)}</span>
+        <div class="ctitle">${p.name}</div>
+        <div class="cmeta">${chip}${p.stepFree?' <b class="sf">Accessibility</b>':''} ${p.near}${p.note?' · '+p.note:''}</div>${services[p.id]?`<div class="pulse-aux">${esc(serviceText(p))}</div>`:''}
+      </div>
+      <div class="when calm">
+        <div class="big">${out ? '—' : here ? 'Here' : minutes(cost)+' min'}</div>
+        <div class="small">${out || here ? '' : fmtDist(cost)}</div>
+      </div>
+      <button class="go ${selected===p.id?'':'ghost'}" data-route="${p.id}" aria-pressed="${selected===p.id}" aria-label="Route to ${esc(p.name)}${services[p.id]?.status==='closed'?' (closed)':''}">Route</button>
+      ${renderFoodMenu(p)}
+    </div>`;
+  }).join('') : `<p class="empty">Nothing matched. Try “bathroom”, “water”, “charger” or “exit”.</p>`;
+
+  $('#destinations').querySelectorAll('[data-route]').forEach(b =>
+    b.onclick = () => routeTo(b.dataset.route));
+  $('#destinations').querySelectorAll('[data-select-route]').forEach(card =>
+    card.onclick = e => { if(!e.target.closest('button')) routeTo(card.dataset.selectRoute); });
+  syncMarkers();
+}
+
+function refreshRouteSelection(){
+  $('#destinations').querySelectorAll('[data-select-route]').forEach(card => {
+    const active = selected === card.dataset.selectRoute;
+    card.classList.toggle('sel', active);
+    const button = card.querySelector('[data-route]');
+    button.classList.toggle('ghost', !active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  syncMarkers();
+}
+
+const syncClock = () => fmt(
+  String(lastSync.getHours()).padStart(2,'0') + ':' + String(lastSync.getMinutes()).padStart(2,'0'));
+
+let showsExpanded = false, showsTransitioning = false, showsListAnimation = null;
+let showRowAnimations = [];
+function stopShowsAnimation(){
+  if(showsListAnimation){ showsListAnimation.onfinish = null; showsListAnimation.cancel(); showsListAnimation = null; }
+  for(const effect of showRowAnimations) effect.cancel();
+  showRowAnimations = [];
+}
+function finishShowsTransition(){
+  stopShowsAnimation();
+  showsTransitioning = false;
+  const list = $('#schedule');
+  list.style.height = ''; list.style.overflow = '';
+  renderShows();
+}
+function toggleMoreShows(){
+  const list = $('#schedule');
+  const start = list.getBoundingClientRect().height;
+  stopShowsAnimation();
+  showsExpanded = !showsExpanded;
+  const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduceMotion || typeof list.animate !== 'function'){
+    showsTransitioning = false;
+    list.style.height = ''; list.style.overflow = '';
+    renderShows(); return;
+  }
+  showsTransitioning = true;
+  // Retain all rows during collapse so the extra shows slide out of view.
+  list.style.height = ''; list.style.overflow = '';
+  renderShows();
+  const extras = [...list.querySelectorAll('[data-extra-show]')];
+  for(const row of extras){ row.inert = !showsExpanded; if(!showsExpanded) row.style.display = 'none'; }
+  const end = list.getBoundingClientRect().height;
+  for(const row of extras) row.style.display = '';
+  if(Math.abs(start - end) < 1){ finishShowsTransition(); return; }
+  list.style.height = start + 'px'; list.style.overflow = 'hidden';
+  const options = {duration:showsExpanded ? 340 : 260,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'};
+  const animation = list.animate([{height:start + 'px'},{height:end + 'px'}],options);
+  showsListAnimation = animation;
+  showRowAnimations = extras.filter(row => typeof row.animate === 'function').map(row =>
+    row.animate([{opacity:showsExpanded ? 0 : 1},{opacity:showsExpanded ? 1 : 0}],options));
+  animation.onfinish = () => { if(showsListAnimation === animation) finishShowsTransition(); };
+}
+
+function showsByNextStart(){
+  const group = minutes => minutes >= 0 ? 0 : minutes >= -75 ? 1 : 2;
+  return shows.map(show => ({show, until:minsUntil(show.time)})).sort((a,b) =>
+    group(a.until) - group(b.until) ||
+    (a.until >= 0 ? a.until - b.until : b.until - a.until)
+  ).map(item => item.show);
+}
+
+function renderShows(){
+ const saved=shows.filter(s=>s.saved);$('#savedCount').textContent=saved.length+' saved';syncPill();
+ $('#lineupDays').hidden=lineupMode==='saved';
+ $('#lineupDays').querySelectorAll('[data-day]').forEach(b=>{b.classList.toggle('active',b.dataset.day===lineupDay);b.setAttribute('aria-pressed',String(b.dataset.day===lineupDay));});
+ $('#lineupModes').querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===lineupMode);b.setAttribute('aria-pressed',String(b.dataset.mode===lineupMode));});
+ const stage=$('#stageFilter').value;
+ const ranked=(lineupMode==='saved'
+   ? saved.sort((a,b)=>festivalDays.findIndex(d=>d.id===a.day)-festivalDays.findIndex(d=>d.id===b.day)||a.time.localeCompare(b.time))
+   : showsByNextStart().filter(s=>s.day===lineupDay&&!s.saved))
+   .filter(s=>stage==='all'||s.stage===stage);
+ const list=lineupMode==='saved'||showsExpanded||showsTransitioning?ranked:ranked.slice(0,3);
+ $('#syncNote').innerHTML=`<span class="sync ${online?'ok':'stale'}">${online?'Illustrative daily set times · saved favorites on this device':'Offline · cached illustrative set times; changes on other devices are unavailable'}</span>`;
+ const more=$('#moreShows');
+ more.hidden=lineupMode==='saved'||ranked.length<=3;
+ more.setAttribute('aria-expanded',String(showsExpanded));
+ more.textContent=showsExpanded?'Show fewer':'Touch for more ('+Math.max(0,ranked.length-3)+')';
+ $('#schedule').innerHTML=list.length?list.map((s,i)=>{
+ const st=places.find(p=>p.id===s.node);const route=st?solveTo(st,stepFreeOnly):null;const walk=route?minutes(route.total):null;
+ return `<div class="card ${s.saved?'lead':''}"${lineupMode!=='saved'&&i>=3?' data-extra-show="true"':''}><div class="cbody"><span class="tag">${lineupMode==='saved'?festivalDays.find(d=>d.id===s.day).label+' · ':''}${esc(s.stage)}</span><div class="ctitle">${esc(s.name)}</div><div class="cmeta"><span class="pulse-show-time">${fmt(s.time)}</span> · <span class="pulse-show-location">${esc(({main:'South-west lawn · Gate 3',grove:'North-west · Oak grove',peach:'North-east · Gate 4'})[s.node] || (st ? st.near : s.stage))}</span></div>${walk!==null?`<div class="leavehint">Suggested leave time: <b>${fmt(leaveBy(s.time,walk+5))}</b> · ${walk} min walk + 5 min buffer</div>`:''}</div><div class="show-actions"><button class="go ghost" data-showroute="${s.node}">Route</button><button class="pulse-saved ${s.saved?'on':''}" data-save="${s.id}" aria-pressed="${s.saved}" aria-label="${s.saved?'Unsave':'Save'} ${esc(s.name)}">${s.saved?'♥':'♡'}</button></div></div>`;
+ }).join(''):`<p class="empty">${lineupMode==='saved'?'No saved shows yet. Choose All shows and tap ♡ to add one.':'No shows in this view. Choose another day or stage.'}</p>`;
+ $('#schedule').querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{
+  const x=shows.find(s=>s.id===b.dataset.save);if(!x||b.disabled)return;
+  x.saved=!x.saved;persistFavorites();b.disabled=true;
+  b.classList.toggle('on',x.saved);b.classList.add(x.saved?'saving':'unsaving');
+  b.textContent=x.saved?'♥':'♡';b.setAttribute('aria-pressed',String(x.saved));
+  b.setAttribute('aria-label',(x.saved?'Unsave ':'Save ')+x.name);
+  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const card=b.closest('.card');
+  if(reduced||typeof card?.animate!=='function'){renderShows();return;}
+  const startExit=x.saved?320:40;
+  setTimeout(()=>{
+    const height=card.getBoundingClientRect().height;
+    card.style.overflow='hidden';
+    const exit=card.animate([
+      {opacity:1,transform:'translateY(0)',height:height+'px',marginBottom:getComputedStyle(card).marginBottom},
+      {opacity:0,transform:'translateY(-8px)',height:'0px',marginBottom:'0px'}
+    ],{duration:280,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'});
+    exit.onfinish=()=>renderShows();
+  },startExit);
+ });
+ $('#schedule').querySelectorAll('[data-showroute]').forEach(b=>b.onclick=()=>{routeTo(b.dataset.showroute);$('#festivalMap').scrollIntoView({behavior:'smooth',block:'center'});});
+ renderNotifications();
+}
+
+function leaveBy(time, walk){
+  const [h,m] = time.split(':').map(Number);
+  const d = new Date(); d.setHours(h, m - walk, 0, 0);
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+
+function renderInfo(){
+  $('#infoList').innerHTML = places.filter(p => p.cat==='info').map(p =>
+    `<div class="inforow">
+       <div><b>${p.name}</b><br>${p.near}</div>
+       <button class="go ghost" data-route="${p.id}">Route</button>
+     </div>`).join('') +
+    `<p class="note">Staff could not answer 22% of the 600 questions logged — and 70% of
+     accessibility questions. Everything above is in the app so the booth is the fallback,
+     not the only option.</p>`;
+  $('#infoList').querySelectorAll('[data-route]').forEach(b => b.onclick = () => {
+    routeTo(b.dataset.route);
+    svg.scrollIntoView({behavior:'smooth', block:'center'});
+  });
+}
+
+const render = () => { renderList(); renderShows(); };
+
+/* ─── routing ─── */
+function routeTo(id, keepWalk){
+  const dest = places.find(p => p.id === id); if (!dest) return;
+  if (!keepWalk) stopWalk();
+  const data = solveTo(dest, stepFreeOnly);
+  selected = id;
+  if (!data){
+    route = []; $('#walkBtn').hidden = true;
+    $('#routeLine').setAttribute('points','');
+    $('#routeHalo').setAttribute('points','');
+    $('#routeEnd').setAttribute('display','none');
+    $('#routeText').innerHTML = `No step-free route to <b>${dest.name}</b>`;
+    $('#clearRoute').hidden = false;
+    if(keepWalk)renderList();else refreshRouteSelection(); return;
+  }
+  route = data.pts;
+  const pts = route.map(p => p.join(',')).join(' ');
+  $('#routeLine').setAttribute('points', pts);
+  $('#routeHalo').setAttribute('points', pts);
+  const last = route[route.length-1];
+  $('#routeEnd').setAttribute('transform',`translate(${last[0]} ${last[1]})`);
+  $('#routeEnd').removeAttribute('display');
+  faceAlongRoute();
+  $('#routeText').innerHTML =
+    `<b>${dest.name}</b> · ${fmtDist(data.total)} · ${minutes(data.total)} min` +
+    (stepFreeOnly ? ' <span class="sf">step-free</span>' : '');
+  $('#clearRoute').hidden = false;
+  $('#walkBtn').hidden = false;
+  if(keepWalk)renderList();else refreshRouteSelection();
+}
+
+function clearRoute(){
+  stopWalk();
+  selected = null; route = [];
+  $('#routeLine').setAttribute('points','');
+  $('#routeHalo').setAttribute('points','');
+  $('#routeEnd').setAttribute('display','none');
+  $('#routeText').textContent = 'Select a destination to see the route on the map';
+  $('#clearRoute').hidden = true;
+  $('#walkBtn').hidden = true;
+  refreshRouteSelection();
+}
+let route = [];
+
+/* ─── toast ─── */
+let toastT = null;
+function toast(msg, ms){
+  const t = $('#toast');
+  t.innerHTML = msg; t.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('on'), ms || 5200);
+}
+
+/* ─── Walk it route demonstration ─── */
+let walk = null;
+function stopWalk(){
+  if (!walk) return;
+  cancelAnimationFrame(walk.raf);
+  walk = null;
+  const b = $('#walkBtn');
+  b.textContent = '▶ Walk it'; b.classList.remove('on');
+}
+function startWalk(){
+  if (!route || route.length < 2) return;
+  const dest = places.find(p => p.id === selected); if (!dest) return;
+  const pts = route.map(p => [...p]);
+  const cum = [0];
+  for (let i=1;i<pts.length;i++) cum.push(cum[i-1] + dist(pts[i-1], pts[i]));
+  const total = cum[cum.length-1];
+  if (total < 2) return;
+
+  /* ~28x real pace, floored and capped so any route demos in 4–15 seconds. */
+  const realMs = (metres(total) / WALK_M_PER_MIN) * 60000;
+  const dur = Math.min(15000, Math.max(4200, realMs / 28));
+  const t0 = performance.now();
+  let lastList = 0;
+  walk = { raf: 0 };
+  const b = $('#walkBtn');
+  b.textContent = '■ Stop'; b.classList.add('on');
+
+  function frame(now){
+    if (!walk) return;
+    const k = Math.min(1, (now - t0) / dur), d = k * total;
+    let i = 1; while (i < cum.length-1 && cum[i] < d) i++;
+    const span = cum[i] - cum[i-1] || 1, f = (d - cum[i-1]) / span;
+    const p = [pts[i-1][0] + (pts[i][0]-pts[i-1][0])*f,
+               pts[i-1][1] + (pts[i][1]-pts[i-1][1])*f];
+    guest = p;
+    $('#guestMarker').setAttribute('transform',`translate(${p[0]} ${p[1]})`);
+    face(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+
+    const rest = [p, ...pts.slice(i)].map(q => q.join(',')).join(' ');
+    $('#routeLine').setAttribute('points', rest);
+    $('#routeHalo').setAttribute('points', rest);
+
+    const remain = total - d;
+    $('#routeText').innerHTML = remain < 4
+      ? `Arrived at <b>${dest.name}</b>`
+      : `<b>${dest.name}</b> · ${fmtDist(remain)} to go · ${minutes(remain)} min`;
+    $('#youText').textContent = 'Near ' + nearestPlaceName();
+    if (zoom > 1.02){ center = [...p]; draw(); }
+
+    /* The ranking re-solves every place, so throttle it rather than
+       running Dijkstra 40 times a frame. */
+    if (now - lastList > 700){ lastList = now; renderList(); renderShows(); }
+
+    if (k < 1) walk.raf = requestAnimationFrame(frame);
+    else {
+      stopWalk();
+      renderList(); renderShows();
+      toast(`Arrived at <b>${dest.name}</b>`, 3000);
+    }
+  }
+  walk.raf = requestAnimationFrame(frame);
+}
+$('#walkBtn').onclick = () => walk ? stopWalk() : startWalk();
+
+/* ─── heading. The arrow points the way you're walking. Tracked as a running
+   total rather than an absolute angle, so crossing due north turns the short
+   way instead of spinning 350 degrees. ─── */
+let heading = 0;
+function face(dx, dy, snap){
+  if (Math.hypot(dx, dy) < 0.01) return;
+  const want = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+  const delta = ((want - heading + 180) % 360 + 360) % 360 - 180;
+  /* Eased while walking so corners read as a turn, not a flick. */
+  heading += snap ? delta : delta * 0.18;
+  $('#guestArrow').setAttribute('transform', `rotate(${heading.toFixed(1)})`);
+}
+/* With a route up but standing still, aim at the first real leg — the arrow
+   becomes "this way" rather than an arbitrary north. */
+function faceAlongRoute(){
+  if (!route || route.length < 2) return;
+  for (let i = 1; i < route.length; i++){
+    if (dist(route[0], route[i]) > 3){
+      face(route[i][0]-route[0][0], route[i][1]-route[0][1], true);
+      return;
+    }
+  }
+}
+
+/* ─── guest position ─── */
+const landmarks = [
+  ...places.map(p => ({at:nodes[p.node], name:p.name})),
+  {at:nodes.entry, name:'the Entry Plaza'},
+  {at:nodes.hub,   name:'The Oak'},
+  {at:nodes.court, name:'the Food Court'}
+];
+function nearestPlaceName(){
+  let best=null, bd=Infinity;
+  for (const l of landmarks){ const d=dist(l.at,guest); if (d<bd){ bd=d; best=l; } }
+  return best ? best.name : 'the festival';
+}
+/* The top bar reports where you are, nothing else. Connection state belongs
+   next to the times it affects, not in the header. */
+function syncPill(){
+  const inZone = inside(guest, SITE);
+  $('#zonePill').classList.toggle('out', !inZone);
+  $('#zoneText').textContent = inZone ? 'On site' : 'Outside the site';
+}
+
+function moveGuest(p){
+  stopWalk();
+  guest = [Math.max(0,Math.min(PW,p[0])), Math.max(0,Math.min(PH,p[1]))];
+  $('#guestMarker').setAttribute('transform',`translate(${guest[0]} ${guest[1]})`);
+  syncPill();
+  $('#youText').textContent = 'Near ' + nearestPlaceName();
+  if (selected) routeTo(selected); else renderList();
+}
+
+/* ─── pan / zoom ─── */
+let zoom=1, center=[PW/2,PH/2], vbox={x:0,y:0,w:PW,h:PH}, drag=null, suppress=false;
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function draw(){
+  const w=PW/zoom, h=PH/zoom;
+  center=[clamp(center[0],w/2,PW-w/2), clamp(center[1],h/2,PH-h/2)];
+  vbox={x:center[0]-w/2, y:center[1]-h/2, w, h};
+  svg.setAttribute('viewBox',`${vbox.x} ${vbox.y} ${vbox.w} ${vbox.h}`);
+  const zp=$('#zoomPill');
+  zp.textContent=zoom.toFixed(1)+'×';
+  zp.style.display = zoom>1.02 ? '' : 'none';
+}
+function setZoom(z, anchor){
+  const old=zoom; zoom=clamp(z,1,8);
+  if (anchor){ const f=old/zoom; center=[anchor[0]+(center[0]-anchor[0])*f, anchor[1]+(center[1]-anchor[1])*f]; }
+  draw();
+}
+function toImage(e){
+  const r=svg.getBoundingClientRect();
+  return [vbox.x+(e.clientX-r.left)/r.width*vbox.w, vbox.y+(e.clientY-r.top)/r.height*vbox.h];
+}
+
+/* events — click is bound to the wrapper because pointer capture retargets it */
+wrap.addEventListener('wheel', e => {
+  e.preventDefault(); setZoom(zoom*(e.deltaY<0?1.17:1/1.17), toImage(e));
+}, {passive:false});
+/* Capturing the pointer retargets the following click to the wrapper, which
+   would eat every press on the overlaid controls. Leave their presses alone. */
+const onChrome = e => e.target.closest('.mapctl, .zoompill, .toast');
+wrap.addEventListener('pointerdown', e => {
+  if (e.button!==0 || onChrome(e)) return;
+  drag={x:e.clientX, y:e.clientY, c:[...center], moved:false};
+  wrap.setPointerCapture(e.pointerId);
+});
+wrap.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  if (Math.hypot(dx,dy)>7) drag.moved=true;
+  if (drag.moved){
+    const r=svg.getBoundingClientRect();
+    center=[drag.c[0]-dx/r.width*vbox.w, drag.c[1]-dy/r.height*vbox.h];
+    draw();
+  }
+});
+wrap.addEventListener('pointerup', () => { if (drag&&drag.moved) suppress=true; drag=null; });
+wrap.addEventListener('click', e => {
+  if (suppress){ suppress=false; return; }
+  if (e.target.closest('.stop') || onChrome(e)) return;
+  moveGuest(toImage(e));
+});
+
+$('#zoomIn').onclick  = () => setZoom(zoom*1.5);
+$('#zoomOut').onclick = () => setZoom(zoom/1.5);
+$('#clearRoute').onclick = clearRoute;
+
+/* Manual starting point and Walk it remain available. */
+$('#resetStart').onclick=()=>{
+  clearRoute();moveGuest(nodes.hub);center=[...guest];draw();
+  toast('Starting point reset to The Oak. Tap the map to change it.');
+};
+$('#recenter').onclick=()=>{center=[...guest];draw();};
+
+$('#tabs').onclick = e => {
+  const b=e.target.closest('[data-cat]'); if (!b) return;
+  cat=b.dataset.cat === 'all' ? null : b.dataset.cat;
+  query='';
+  $('#search').value=cat ? b.textContent : '';
+  renderSearchChoices();
+  renderList();
+  setSearchOpen(false);
+  $('#search').blur();
+};
+$('#search').oninput = e => {
+  query=e.target.value;
+  cat=null;
+  renderSearchChoices();
+  setSearchOpen(true);
+  renderList();
+};
+$('#search').onfocus = () => {
+  if (cat && !query) $('#search').select();
+  setSearchOpen(true);
+};
+$('#searchCategories').onclick = () => {
+  setSearchOpen(!searchOpen);
+};
+$('#searchControl').addEventListener('keydown', e => {
+  if(e.key === 'Escape'){
+    e.preventDefault();
+    $('#search').focus({preventScroll:true});
+    setSearchOpen(false);
+  } else if(e.target === $('#search') && e.key === 'ArrowDown'){
+    e.preventDefault();
+    setSearchOpen(true);
+    $('#tabs').querySelector('button')?.focus();
+  } else if(e.target === $('#search') && e.key === 'Enter'){
+    e.preventDefault();
+    setSearchOpen(false);
+  }
+});
+document.addEventListener('click', e => {
+  if(!$('#searchControl').contains(e.target)) setSearchOpen(false);
+});
+$('#searchControl').addEventListener('focusout', e => {
+  if(!$('#searchControl').contains(e.relatedTarget)) setSearchOpen(false);
+});
+$('#stepFree').onchange = e => {
+  resetDestinationTransition();
+  destinationsExpanded = false;
+  stepFreeOnly=e.target.checked;
+  document.body.classList.toggle('sf-on', stepFreeOnly);
+  if (selected) routeTo(selected); else renderList();
+  renderShows();
+};
+/* No demo switch — the app watches the real connection. Airplane mode shows
+   the degraded state; nothing is simulated. */
+const OFFLINE_SAVED_KEY='piedmont-pulse-offline-saved-v1';
+const offlineButton=$('#saveOffline'), offlineStatus=$('#offlineStatus');
+$('#downloadMapImage').onclick=async()=>{
+  const button=$('#downloadMapImage'); button.disabled=true;
+  try{
+    const map=$('#festivalMap').cloneNode(true);
+    map.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    map.setAttribute('width','1500'); map.setAttribute('height','1000');
+    for(const id of ['routeLine','routeHalo','routeEnd','guestMarker'])map.querySelector('#'+id)?.remove();
+    [...map.querySelectorAll('#stops > g')].forEach((pin,i)=>{
+      if(places[i]?.cat==='gate')pin.remove();
+      else{pin.removeAttribute('display');pin.setAttribute('opacity','1');}
+    });
+    const style=document.createElementNS('http://www.w3.org/2000/svg','style');
+    style.textContent=[...document.styleSheets].flatMap(sheet=>{
+      try{return [...sheet.cssRules].filter(rule=>rule.cssText.startsWith(':root')||rule.cssText.startsWith('#festivalMap')).map(rule=>rule.cssText);}
+      catch{return [];}
+    }).join('\n');
+    map.prepend(style);
+    const svgBlob=new Blob([new XMLSerializer().serializeToString(map)],{type:'image/svg+xml'});
+    const source=URL.createObjectURL(svgBlob);
+    const image=new Image();
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=source;});
+    const canvas=document.createElement('canvas');canvas.width=1500;canvas.height=1000;
+    canvas.getContext('2d').drawImage(image,0,0);
+    URL.revokeObjectURL(source);
+    const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(!png)throw new Error('Image export failed');
+    const download=URL.createObjectURL(png), link=document.createElement('a');
+    link.href=download;link.download='piedmont-pulse-map.png';document.body.appendChild(link);
+    link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(download),30000);
+    toast('Map image ready to save');
+  }catch{toast('Could not create map image. Try again.');}
+  button.disabled=false;
+};
+function offlineSavedAt(){try{return Number(localStorage.getItem(OFFLINE_SAVED_KEY))||0;}catch{return 0;}}
+function showOfflineStatus(){
+  const saved=offlineSavedAt();
+  if(!('serviceWorker' in navigator) || !window.isSecureContext){
+    offlineStatus.textContent='Offline saving is available on the HTTPS site. A downloaded HTML copy can also be kept on your phone.';
+    offlineButton.disabled=true; return;
+  }
+  offlineButton.disabled=navigator.onLine===false;
+  offlineButton.textContent=saved?'Update offline map':'Save offline map';
+  offlineStatus.textContent=(navigator.onLine===false?'Offline · ':'')+
+    (saved?`Map saved ${new Date(saved).toLocaleString()}. Updates need a connection.`:
+      'Save while connected to reopen this guide without Wi-Fi.');
+}
+if('serviceWorker' in navigator && window.isSecureContext){
+  navigator.serviceWorker.register('./offline-sw.js').catch(()=>{
+    offlineStatus.textContent='Offline saving is unavailable here. Try opening the HTTPS site again.';
+    offlineButton.disabled=true;
+  });
+}
+offlineButton.onclick=async()=>{
+  offlineButton.disabled=true; offlineStatus.textContent='Saving the map…';
+  try{
+    const registration=await navigator.serviceWorker.ready;
+    const channel=new MessageChannel();
+    const result=new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>reject(new Error('Timed out')),15000);
+      channel.port1.onmessage=event=>{clearTimeout(timeout);event.data?.ok?resolve():reject(new Error('Cache failed'));};
+    });
+    registration.active.postMessage({type:'SAVE_OFFLINE'},[channel.port2]);
+    await result;
+    try{localStorage.setItem(OFFLINE_SAVED_KEY,String(Date.now()));}catch{}
+    showOfflineStatus();
+  }catch{
+    offlineStatus.textContent='Could not save the map. Check your connection and try again.';
+    offlineButton.disabled=false;
+  }
+};
+showOfflineStatus();
+online = navigator.onLine !== false;
+addEventListener('online',  () => { online = true;  lastSync = new Date(); renderShows(); showOfflineStatus(); });
+addEventListener('offline', () => { online = false; renderShows(); showOfflineStatus(); });
+
+$('#notificationList').onclick = e => {
+  if(e.target.closest('[data-view-notification-history]')){
+    notificationView = 'past'; renderNotifications(); return;
+  }
+  const dismiss = e.target.closest('[data-dismiss-update]');
+  if(dismiss){
+    archiveNotifications(notifications.filter(n => n.id === dismiss.dataset.dismissUpdate));
+    notifications = notifications.filter(n => n.id !== dismiss.dataset.dismissUpdate);
+    persistUpdates(); renderNotifications();
+    $('#notificationAnnouncer').textContent = notifications.length
+      ? 'Notification moved to Past messages.' : 'No new notifications. You’re all caught up.';
+    return;
+  }
+  const route = e.target.closest('[data-update-route]');
+  if(route){ routeTo(route.dataset.updateRoute); svg.scrollIntoView({behavior:'smooth',block:'center'}); }
+};
+$('#showNewNotifications').onclick = () => { notificationView = 'new'; renderNotifications(); };
+$('#showPastNotifications').onclick = () => { notificationView = 'past'; renderNotifications(); };
+$('#dismissNotifications').onclick = () => {
+  archiveNotifications(notifications);
+  notifications = []; notificationView = 'past'; persistUpdates(); renderNotifications();
+  $('#notificationAnnouncer').textContent = 'No new notifications. Updates moved to Past messages.';
+};
+
+/* Full-day lineup, service operations, and contact-preview controls. */
+function resetShowList(render=true){
+  stopShowsAnimation(); showsExpanded=false; showsTransitioning=false;
+  const list=$('#schedule'); list.style.height=''; list.style.overflow='';
+  if(render)renderShows();
+}
+$('#moreShows').onclick=toggleMoreShows;
+$('#lineupDays').querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{lineupDay=b.dataset.day;resetShowList();});
+let modeSwitchToken=0;
+$('#lineupModes').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+  const next=b.dataset.mode;if(next===lineupMode)return;
+  const token=++modeSwitchToken,list=$('#schedule');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced||typeof list.animate!=='function'){lineupMode=next;resetShowList();return;}
+  const fade=list.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-7px)'}],
+    {duration:140,easing:'ease-in',fill:'forwards'});
+  fade.onfinish=()=>{
+    if(token!==modeSwitchToken)return;
+    lineupMode=next;resetShowList();fade.cancel();
+    list.animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'translateY(0)'}],
+      {duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
+  };
+});
+$('#stageFilter').onchange=()=>resetShowList();
+$('#opsShow').innerHTML=shows.map(s=>`<option value="${s.id}">${festivalDays.find(d=>d.id===s.day).label}: ${esc(s.name)}</option>`).join('');
+$('#opsShow').onchange=()=>{$('#opsShowTime').value=shows.find(s=>s.id===$('#opsShow').value).time;};$('#opsShow').onchange();
+$('#opsPublish').onclick=()=>{const s=shows.find(x=>x.id===$('#opsShow').value);const next=$('#opsShowTime').value;if(!s||!/^([01]\d|2[0-3]):[0-5]\d$/.test(next))return;const prev=s.time;s.time=next;updatedShows[s.id]=next;lastSync=new Date();persistUpdates();renderShows();if(prev!==next)addNotification('show',s.name+' · schedule update',`${s.name} moves from ${fmt(prev)} to ${fmt(next)} at ${s.stage}.`,s.node);};
+$('#guestContacts').innerHTML=`<table class="pulse-table"><thead><tr><th>Guest</th><th>Preferred</th><th>Consent</th></tr></thead><tbody>${demoContacts.map(c=>`<tr><td>${c.name}</td><td>${c.channel}</td><td>${c.optIn?'Opted in':'Not opted in'}</td></tr>`).join('')}</tbody></table>`;
+$('#opsNotify').onclick=()=>{$('#opsDelivery').textContent=`Preview only: ${demoContacts.filter(c=>c.optIn).length} eligible fictional contacts. No SMS or emails have been sent.`;};
+initServices();renderServicePanels();
+/* boot */
+const uxNavButtons=[...document.querySelectorAll('[data-ux-target]')];
+function uxSelect(target){uxNavButtons.forEach(button=>{
+  if(button.dataset.uxTarget===target)button.setAttribute('aria-current','page');
+  else button.removeAttribute('aria-current');
+});}
+uxNavButtons.forEach(button=>button.addEventListener('click',()=>{
+  const target=document.getElementById(button.dataset.uxTarget);
+  if(!target)return;
+  uxSelect(button.dataset.uxTarget);
+  target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+}));
+let uxScrollFrame=0;
+addEventListener('scroll',()=>{
+  if(uxScrollFrame)return;
+  uxScrollFrame=requestAnimationFrame(()=>{
+    uxScrollFrame=0;
+    const sections=['uxMap','uxPlaces','fullLineupSection'];
+    let current='uxMap';
+    for(const id of sections)if(document.getElementById(id).getBoundingClientRect().top<160)current=id;
+    uxSelect(current);
+  });
+},{passive:true});
+document.querySelectorAll('details').forEach(details => {
+  const control = createNotificationDropdown(details);
+  if(details.id === 'notificationCenter') notificationDropdown = control;
+});
+renderInfo();
+draw();
+moveGuest(nodes.gate1);
+render();
+setInterval(() => { renderList(); renderShows(); }, 30000);
+
+})();
+</script>
+</body>
+</html>
